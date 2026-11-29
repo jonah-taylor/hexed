@@ -177,7 +177,7 @@ drawTileOnFrame(Tile *t, Frame *f, Mode m, Cmd *c)
 }
 
 void
-updateCursor(Tile *t)
+updateCurs(Tile *t)
 {
     int x, y;
     int ln_len, ch_wid, y_off;
@@ -203,7 +203,7 @@ updateCursor(Tile *t)
     t->curs->y = y - 1;
     t->curs->x = (xpadn + 2) + x - 1;
 
-    moveCursorTo(
+    moveCursTo(
         r.y1 + t->curs->y,
         r.x1 + t->curs->x
     );
@@ -788,7 +788,7 @@ strFromHL(Tile *t, Mode m)
     scurs = *t->curs;
 
     if (m == CHHIGHLIGHT) {
-        swapVCursToBot(t->curs);
+        swapCursToTop(t->curs);
         for (ln_i = t->curs->ln; ln_i <= t->curs->vln; ln_i++) {
             ch_i = (ln_i == t->curs->ln) ? t->curs->ch : 0;
             ch_end = (ln_i == t->curs->vln) ? t->curs->vch : lns->items[ln_i]->len;
@@ -796,7 +796,7 @@ strFromHL(Tile *t, Mode m)
                 lchPush(lch, lns->items[ln_i]->items[ch_i]);
         }
     } else if (m == LNHIGHLIGHT) {
-        swapVCursToBot(t->curs);
+        swapCursToTop(t->curs);
         for (ln_i = t->curs->ln; ln_i <= t->curs->vln; ln_i++) {
             for (ch_i = 0; ch_i < lns->items[ln_i]->len; ch_i++)
                 lchPush(lch, lns->items[ln_i]->items[ch_i]);

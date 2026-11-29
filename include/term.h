@@ -21,21 +21,21 @@ void clearScreen();
 
 int getch();
 
-void showCursor();
-void hideCursor();
+void showCurs();
+void hideCurs();
 
-void setCursorBar();
-void setCursorSolidBar();
-void setCursorBlock();
+void setCursBar();
+void setCursSolidBar();
+void setCursBlock();
 
-void saveCursorPos();
-void loadCursorPos();
+void saveCursPos();
+void loadCursPos();
 
 void enterAltScreen();
 void exitAltScreen();
 
 void setColors(int fg, int bg);
-void moveCursorTo(int row, int col);
+void moveCursTo(int row, int col);
 void drawStrAtLoc(int row, int col, const char *str);
 
 Tab getTermSz();

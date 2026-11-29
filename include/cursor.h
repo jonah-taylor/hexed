@@ -13,5 +13,5 @@ struct Cursor {
     int vch;
 };
 
-void swapVCursToTop(Cursor *curs);
-void swapVCursToBot(Cursor *curs);
+void swapCursToBot(Cursor *curs);
+void swapCursToTop(Cursor *curs);

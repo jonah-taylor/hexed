@@ -96,8 +96,8 @@ drawFrame(Frame *frame)
     // bar_cell = (Cell){.str = {(char)0xE2, (char)0x94, (char)0x82, 0}, .fg = 90};
     // empty_cell = (Cell){0};
 
-    saveCursorPos();
-    moveCursorTo(0, 0);
+    saveCursPos();
+    moveCursTo(0, 0);
     for (r = 0; r < frame->curr->len; r++) {
         for (c = 0; c < frame->curr->items[r]->len; c++) {
             curr_cell = &frame->curr->items[r]->items[c];
@@ -131,7 +131,7 @@ drawFrame(Frame *frame)
     frame->prev = tmp;
 
     clearCurrFrame(frame);
-    loadCursorPos();
+    loadCursPos();
 }
 
 static bool

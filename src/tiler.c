@@ -17,7 +17,7 @@
         B = T; \
     } while (0);
 
-static int getTileIdxInCursorDir(Tiler *tiler, Dir dir);
+static int getTileIdxInCursDir(Tiler *tiler, Dir dir);
 static int getTileIdxAtPoint(Tiler *tiler, int x, int y, bool fixed);
 static int countTilesAtPoint(Tiler *tiler, int x, int y);
 static void walkSelEdge(Tiler *tiler, Dir dir,
@@ -155,21 +155,21 @@ newTile(Tiler *tiler, Dir dir, Buf *buf)
 }
 
 void
-selTileInCursorDir(Tiler *tiler, Dir dir)
+selTileInCursDir(Tiler *tiler, Dir dir)
 {
     int new_sel;
-    new_sel = getTileIdxInCursorDir(tiler, dir);
+    new_sel = getTileIdxInCursDir(tiler, dir);
     if (new_sel != -1)
         tiler->sel_idx = new_sel;
 }
 
 void
-swapCursorDir(Tiler *tiler, Dir dir)
+swapCursDir(Tiler *tiler, Dir dir)
 {
     Tile *sel, *oth;
     int oth_idx;
 
-    oth_idx = getTileIdxInCursorDir(tiler, dir);
+    oth_idx = getTileIdxInCursDir(tiler, dir);
     if (oth_idx == -1) return;
 
     sel = getSel(tiler);
@@ -345,7 +345,7 @@ rotTilesCW(Tiler *tiler)
 }
 
 static int
-getTileIdxInCursorDir(Tiler *tiler, Dir dir)
+getTileIdxInCursDir(Tiler *tiler, Dir dir)
 {
     Tile *tile;
     Rect *rect;

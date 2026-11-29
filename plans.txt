@@ -1,10 +1,8 @@
 FEATURES
 
-redo with r
-
-> and < should have highlighting effect
-
 'y' has highlighting options like word and so on.
+
+newline creation has a default indentation the same size as the line above it
 
 Add fast travel with f key
 

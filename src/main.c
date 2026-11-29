@@ -98,7 +98,7 @@ main(int argc, char *argv[])
         drawTilesOnFrame(app->tiler, app->frame, app->mode, &app->cg->curr);
 
         drawFrame(app->frame);
-        updateCursor(getSel(app->tiler));
+        updateCurs(getSel(app->tiler));
         fflush(stdout);
 
         getchForCmd(app->cg, app->mode == TYPING);
@@ -108,6 +108,10 @@ main(int argc, char *argv[])
                 for (i = 1; i < app->cg->curr.num; i++)
                     cmdstat = tryCmd(app, &app->cg->curr);
                 usedCmd(app->cg);
+
+                if (app->mode == EDITING)
+                    pushUndo(getSel(app->tiler)->buf, getSel(app->tiler)->curs, 1);
+
             } else if (cmdstat == QUIT)
                 goto cleanup;
         } while (cmdstat == RERUN);
@@ -124,6 +128,7 @@ static int
 tryCmd(App *app, Cmd *c)
 {
     Cmd cmd_copy;
+    Cursor save_curs;
     Tile *tile;
     char key, *str;
     int idx, n, cap;
@@ -138,7 +143,7 @@ tryCmd(App *app, Cmd *c)
     switch (key) {
     case '\t':
         app->mode = EDITING;
-        setCursorBlock();
+        setCursBlock();
         pushUndo(tile->buf, tile->curs, 1);
         return USED;
     case '\x08': // backspace
@@ -208,27 +213,27 @@ tryCmd(App *app, Cmd *c)
         if (app->mode == CHHIGHLIGHT) {
             tryCmd(app, &(Cmd){.keys = "d", .klen = 1, .num = 0});
             app->mode = TYPING;
-            setCursorBar();
+            setCursBar();
             return USED;
         }
         if (app->mode == LNHIGHLIGHT) {
             tryCmd(app, &(Cmd){.keys = "d", .klen = 1, .num = 0});
             app->mode = TYPING;
-            setCursorBar();
+            setCursBar();
             return USED;
         }
         if (c->klen == 1) return INCOMPLETE;
         key = c->keys[1];
         switch (key) {
-        case 'c': rmLn(tile); app->mode = TYPING; setCursorBar();
+        case 'c': rmLn(tile); app->mode = TYPING; setCursBar();
                   return USED;
-        case 'h': rmLnBeforeCurs(tile); app->mode = TYPING; setCursorBar();
+        case 'h': rmLnBeforeCurs(tile); app->mode = TYPING; setCursBar();
                   return USED;
-        case 'l': rmLnAfterCurs(tile); app->mode = TYPING; setCursorBar();
+        case 'l': rmLnAfterCurs(tile); app->mode = TYPING; setCursBar();
                   return USED;
-        case 'j': rmLnBelow(tile); app->mode = TYPING; setCursorBar();
+        case 'j': rmLnBelow(tile); app->mode = TYPING; setCursBar();
                   return USED;
-        case 'k': rmLnAbove(tile); app->mode = TYPING; setCursorBar();
+        case 'k': rmLnAbove(tile); app->mode = TYPING; setCursBar();
                   return USED;
         case 'w':
             app->mode = CHHIGHLIGHT;
@@ -242,22 +247,22 @@ tryCmd(App *app, Cmd *c)
 
     case 'd':
         if (app->mode == CHHIGHLIGHT) {
-            swapVCursToTop(tile->curs);
+            swapCursToBot(tile->curs);
             while (tile->curs->ln > tile->curs->vln)
                 typeBksp(tile);
             while (tile->curs->ch > tile->curs->vch)
                 typeBksp(tile);
             app->mode = EDITING;
-            setCursorBlock();
+            setCursBlock();
             return USED;
         }
 
         if (app->mode == LNHIGHLIGHT) {
-            swapVCursToBot(tile->curs);
+            swapCursToTop(tile->curs);
             for (idx = tile->curs->vln - tile->curs->ln + 1; idx > 0; idx--)
                 rmLn(tile);
             app->mode = EDITING;
-            setCursorBlock();
+            setCursBlock();
             return USED;
         }
 
@@ -303,7 +308,7 @@ tryCmd(App *app, Cmd *c)
               reszSel(app->tiler, LEFT, true) : mvLeft(tile);
         return USED;
 
-    case 'H': selTileInCursorDir(app->tiler, LEFT);
+    case 'H': selTileInCursDir(app->tiler, LEFT);
               app->mode = EDITING; return USED;
     case 'i': mvFastLeft(tile); return USED;
     case 'I': mvFullLeft(tile); return USED;
@@ -312,20 +317,20 @@ tryCmd(App *app, Cmd *c)
             reszSel(app->tiler, DOWN, true) : mvDown(tile);
         return USED;
 
-    case 'J': selTileInCursorDir(app->tiler, DOWN);
+    case 'J': selTileInCursDir(app->tiler, DOWN);
               app->mode = EDITING; return USED;
 
     case 'k': (app->mode == RESIZING) ?
         reszSel(app->tiler, UP, true) : mvUp(tile); return USED;
 
-    case 'K': selTileInCursorDir(app->tiler, UP);
+    case 'K': selTileInCursDir(app->tiler, UP);
               app->mode = EDITING; return USED;
 
     case 'l': (app->mode == RESIZING) ?
             reszSel(app->tiler, RIGHT, true) : mvRight(tile);
         return USED;
 
-    case 'L': selTileInCursorDir(app->tiler, RIGHT);
+    case 'L': selTileInCursDir(app->tiler, RIGHT);
               app->mode = EDITING; return USED;
 
     case 'm': jmpDown(tile, 10); return USED;
@@ -375,10 +380,10 @@ tryCmd(App *app, Cmd *c)
         key = c->keys[1];
 
         switch(key) {
-        case 'h': swapCursorDir(app->tiler, LEFT); return USED;
-        case 'j': swapCursorDir(app->tiler, DOWN); return USED;
-        case 'k': swapCursorDir(app->tiler, UP); return USED;
-        case 'l': swapCursorDir(app->tiler, RIGHT); return USED;
+        case 'h': swapCursDir(app->tiler, LEFT); return USED;
+        case 'j': swapCursDir(app->tiler, DOWN); return USED;
+        case 'k': swapCursDir(app->tiler, UP); return USED;
+        case 'l': swapCursDir(app->tiler, RIGHT); return USED;
         default: shiftKeysLeft(app->cg, c->klen - 1); return RERUN;
         }
 
@@ -406,14 +411,14 @@ tryCmd(App *app, Cmd *c)
         app->mode = CHHIGHLIGHT;
         tile->curs->vln = tile->curs->ln;
         tile->curs->vch = tile->curs->ch;
-        setCursorSolidBar();
+        setCursSolidBar();
         return USED;
 
     case 'V':
         app->mode = LNHIGHLIGHT;
         tile->curs->vln = tile->curs->ln;
         tile->curs->vch = tile->curs->ch;
-        setCursorBlock();
+        setCursBlock();
         return USED;
 
     case 'w':
@@ -433,7 +438,7 @@ tryCmd(App *app, Cmd *c)
             writeToClipboard(str);
             free(str);
             tryCmd(app, &(Cmd){.keys = "d", .klen = 1, .num = 0});
-            app->mode = EDITING; setCursorBlock();
+            app->mode = EDITING; setCursBlock();
         } else
             rmNextCh(tile);
         return USED;
@@ -442,14 +447,34 @@ tryCmd(App *app, Cmd *c)
         str = strFromHL(tile, app->mode);
         writeToClipboard(str);
         free(str);
-        app->mode = EDITING; setCursorBlock();
+        app->mode = EDITING; setCursBlock();
         return USED;
 
-    case ' ': app->mode = TYPING; setCursorBar();
+    case ' ': app->mode = TYPING; setCursBar();
             pushUndo(tile->buf, tile->curs, 1); return USED;
 
-    case '<': unindentLnFront(tile); return USED;
-    case '>': indentLnFront(tile); return USED;
+    case '<':
+        if (app->mode == LNHIGHLIGHT || app->mode == CHHIGHLIGHT) {
+            save_curs = *tile->curs;
+            swapCursToTop(tile->curs);
+            for (; tile->curs->ln <= tile->curs->vln; tile->curs->ln++)
+                unindentLnFront(tile);
+            *tile->curs = save_curs;
+            setCursBlock();
+            return USED;
+        }
+        unindentLnFront(tile); return USED;
+    case '>':
+        if (app->mode == LNHIGHLIGHT || app->mode == CHHIGHLIGHT) {
+            save_curs = *tile->curs;
+            swapCursToTop(tile->curs);
+            for (; tile->curs->ln <= tile->curs->vln; tile->curs->ln++)
+                indentLnFront(tile);
+            setCursBlock();
+            *tile->curs = save_curs;
+            return USED;
+        }
+        indentLnFront(tile); return USED;
 
     case 0x1A: // CTRL+Z
         exitAltScreen();

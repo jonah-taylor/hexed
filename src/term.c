@@ -22,43 +22,43 @@ getch()
 }
 
 void
-showCursor()
+showCurs()
 {
     printf("\x1b[?25h");
 }
 
 void
-hideCursor()
+hideCurs()
 {
     printf("\x1b[?25l");
 }
 
 void
-setCursorBar()
+setCursBar()
 {
     printf("\x1b[5 q");
 }
 
 void
-setCursorSolidBar()
+setCursSolidBar()
 {
     printf("\x1b[6 q");
 }
 
 void
-setCursorBlock()
+setCursBlock()
 {
     printf("\x1b[1 q");
 }
 
 void
-saveCursorPos()
+saveCursPos()
 {
     printf("\x1b[s");
 }
 
 void
-loadCursorPos()
+loadCursPos()
 {
     printf("\x1b[u");
 }
@@ -89,7 +89,7 @@ setColors(int fg, int bg)
 }
 
 void
-moveCursorTo(int row, int col)
+moveCursTo(int row, int col)
 {
     printf("\x1b[%d;%dH", row + 1, col + 1);
 }

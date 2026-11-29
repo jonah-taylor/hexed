@@ -27,8 +27,8 @@ Tile *getSel(Tiler *tiler);
 void drawTilesOnFrame(Tiler *tiler, Frame *frame, Mode mode, Cmd *cmd);
 void newTile(Tiler *tiler, Dir dir, Buf *buf);
 
-void selTileInCursorDir(Tiler *tiler, Dir dir);
-void swapCursorDir(Tiler *tiler, Dir);
+void selTileInCursDir(Tiler *tiler, Dir dir);
+void swapCursDir(Tiler *tiler, Dir);
 
 void rmSel(Tiler *tiler);
 void reszSel(Tiler *tiler, Dir dir, bool growing);

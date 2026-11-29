@@ -156,7 +156,7 @@ popUndo(Buf *buf, Cursor *curs)
         }
     }
 
-    ldPush(buf->redo, newDifOnChng(buf, curs));
+    ldPush(buf->redo, newDifOnChng(buf, dif->curs));
 
     // update the cursor
     *curs = *dif->curs;

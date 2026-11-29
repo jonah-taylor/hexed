@@ -8,7 +8,7 @@
     } while (0);
 
 void
-swapVCursToTop(Cursor *curs)
+swapCursToBot(Cursor *curs)
 {
     int will_swap;
 
@@ -29,9 +29,9 @@ swapVCursToTop(Cursor *curs)
 }
 
 void
-swapVCursToBot(Cursor *curs)
+swapCursToTop(Cursor *curs)
 {
-    swapVCursToTop(curs);
+    swapCursToBot(curs);
     SWAP(curs->vln, curs->ln);
     SWAP(curs->vch, curs->ch);
 }
