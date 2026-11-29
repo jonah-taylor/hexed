@@ -1,14 +1,27 @@
 #include "frame.h"
-#include "geometry.h"
-#include "term.h"
-#include "utils/list.h"
+
+#include "tiler.h"
+#include "utils/term.h"
 #include "utils/xmem.h"
 
-DEF_LIST(LCell, Cell, lc)
-DEF_LIST(LLCell, LCell*, llc)
+#include "assert.h"
+
+#define RESZCOL 9 // red
+#define SPACECOL 247 // light gray
+#define HLBGCOL 253 // lighter gray
+#define HLFGCOL 0 // white
 
 static bool cellsEql(const Cell* a, const Cell* b);
 static void clearCurrFrame(Frame *frame);
+
+// for drawing tiles onto a frame
+static void drawTileOnFrame(Frame *f, Tile *t, Mode m, char *cmd_str);
+inline static void setTileCell(Frame *f, Rect *r, int *y, int *x, Cell c);
+static void drawNumOnFrame(Frame *f, Tile *t, int fg, int y, int x, int n);
+static void drawLnOnFrame(Frame *f, Tile *t, Mode mode, int y, int x, int ln_i);
+static void drawBufNameOnFrame(Frame *f, Tile *t, int y, int x);
+static void drawStrOnFrame(Frame *f, char *str, Tile *t, int y, int x);
+static int calcLnWraps(int x1, int x2, int *ln_len, int *xpadn);
 
 Frame*
 initFrame()
@@ -90,11 +103,6 @@ drawFrame(Frame *frame)
 {
     int r, c;
     Cell *curr_cell, *prev_cell;
-    // Cell *above_cell, *below_cell;
-    // Cell bar_cell, empty_cell;
-
-    // bar_cell = (Cell){.str = {(char)0xE2, (char)0x94, (char)0x82, 0}, .fg = 90};
-    // empty_cell = (Cell){0};
 
     saveCursPos();
     moveCursTo(0, 0);
@@ -102,21 +110,6 @@ drawFrame(Frame *frame)
         for (c = 0; c < frame->curr->items[r]->len; c++) {
             curr_cell = &frame->curr->items[r]->items[c];
             prev_cell = &frame->prev->items[r]->items[c];
-
-            // handle | above and below
-            // if (r > 0)
-            //     above_cell = &frame->curr->items[r - 1]->items[c];
-            // else
-            //     above_cell = &empty_cell;
-            // if (r < frame->curr->len - 1)
-            //     below_cell = &frame->curr->items[r + 1]->items[c];
-            // else
-            //     below_cell = &empty_cell;
-
-            // if (cellsEql(above_cell, below_cell))
-            // if (cellsEql(above_cell, &bar_cell))
-            // if (curr_cell->str[0] == ' ')
-            //     *curr_cell = bar_cell;
 
             if (cellsEql(curr_cell, prev_cell))
                 continue;
@@ -167,3 +160,201 @@ clearPrevFrame(Frame *frame)
         }
     }
 }
+
+void
+drawTilesOnFrame(Frame *frame, Tiler *tiler, Mode mode, char *cmd_str)
+{
+    int i;
+    Mode fm;
+    for (i = 0; i < tiler->ts_len; i++) {
+        fm = mode;
+        if (fm == LNHIGHLIGHT || fm == CHHIGHLIGHT)
+            if (i != tiler->sel_idx)
+                fm = EDITING;
+        drawTileOnFrame(frame, tiler->tiles[i], fm, cmd_str);
+    }
+}
+
+static void
+drawTileOnFrame(Frame *f, Tile *t, Mode m, char *cs)
+{
+    int ln_i, num_fg, x, y;
+    int xpadn;
+    Rect r;
+    LLCh *lns;
+
+
+    lns = t->buf->lns;
+    r = fixedFromPercRect(*t->rect);
+    xpadn = snprintf(0, 0, "%d", lns->len);
+    num_fg = (m == RESIZING) ? RESZCOL : 0;
+
+    // draw line at cursor
+    y = (r.y2 - r.y1) / 2;
+    ln_i = t->curs->ln;
+    x = snprintf(0, 0, "%d", ln_i + 1);
+    drawNumOnFrame(f, t, num_fg, y, x, (ln_i + 1));
+    x = xpadn + 2;
+    drawLnOnFrame(f, t, m, y, x, ln_i);
+
+    // draw lines under cursor
+    y = (r.y2 - r.y1) / 2;
+    for (ln_i = t->curs->ln + 1; ln_i < lns->len; ln_i++) {
+        y += calcLnWraps(r.x1, r.x2, &lns->items[ln_i - 1]->len, &xpadn);
+        if (y >= (r.y2 - r.y1) - 1) break;
+        x = xpadn;
+        drawNumOnFrame(f, t, num_fg, y, x, (ln_i - t->curs->ln));
+        x = xpadn + 2;
+        drawLnOnFrame(f, t, m, y, x, ln_i);
+    }
+    // ~ filler
+    y++;
+    for (x = 0; y < (r.y2 - r.y1) - 1; y++)
+        setTileCell(f, &r, &y, &x, (Cell){.str = "~", .fg = SPACECOL});
+
+    // draw lines above cursor
+    y = (r.y2 - r.y1) / 2;
+    for (ln_i = t->curs->ln - 1; ln_i >= 0; ln_i--) {
+        y -= calcLnWraps(r.x1, r.x2, &lns->items[ln_i]->len, &xpadn);
+        if (y < 0) break;
+        x = xpadn;
+        drawNumOnFrame(f, t, num_fg, y, x, (t->curs->ln - ln_i));
+        x = xpadn + 2;
+        drawLnOnFrame(f, t, m, y, x, ln_i);
+    }
+
+    // ~ filler
+    y--;
+    for (x = 0; y >= 0; y--)
+        setTileCell(f, &r, &y, &x, (Cell){.str = "~", .fg = SPACECOL});
+
+    y = (r.y2 - r.y1) - 1;
+    x = (r.x2 - r.x1) - strlen(t->buf->name) - 1;
+    drawBufNameOnFrame(f, t, y, x);
+
+    y = (r.y2 - r.y1) - 1;
+    x = 0;
+    drawStrOnFrame(f, cs, t, y, x);
+}
+
+
+inline static void
+setTileCell(Frame *f, Rect *r, int *y, int *x, Cell c)
+{
+    if (*x < 0 || *x >= (r->x2 - r->x1) - 1) return;
+    if (*y < 0 || *y >= (r->y2 - r->y1)) return;
+
+    setFrameCell(f, (r->y1 + *y), (r->x1 + *x), c);
+}
+
+static void
+drawLnOnFrame(Frame *f, Tile *t, Mode m, int y, int x, int ln_i)
+{
+    int ch_i, xpadn, fg, bg;
+    Rect r;
+    LLCh *lns;
+    char ch;
+
+    r = fixedFromPercRect(*t->rect);
+    r.y2--;
+
+    lns = t->buf->lns;
+    xpadn = x;
+
+    // draw each line char
+    for (ch_i = 0; ch_i < lns->items[ln_i]->len; ch_i++) {
+        fg = 0;
+        bg = 0;
+        if ((m == CHHIGHLIGHT && isChHilit(t, &ln_i, &ch_i))
+                || (m == LNHIGHLIGHT && isLnHilit(t, &ln_i))) {
+            fg = HLFGCOL;
+            bg = HLBGCOL;
+        }
+        ch = lns->items[ln_i]->items[ch_i];
+        if (ch == ' ')
+            if (ch_i % 4 == 0
+                    && ch_i + 3 < lns->items[ln_i]->len
+                    && strncmp(lns->items[ln_i]->items + ch_i, "    ", 4) == 0)
+                setTileCell(f, &r, &y, &x, 
+                        (Cell){.str = {(char)0xE2, (char)0x94, (char)0x82, 0},
+                        .fg = SPACECOL, .bg = bg});
+            else
+                setTileCell(f, &r, &y, &x, 
+                        (Cell){.str = {(char)0xC2, (char)0xB7, 0, 0},
+                        .fg = SPACECOL, .bg = bg});
+        else
+            setTileCell(f, &r, &y, &x, (Cell){.str = {ch, '\0'}, .fg = fg, .bg = bg});
+
+        x++;
+
+        // wrap at tile width
+        if (r.x1 + x == r.x2 - 1) {
+            x = xpadn;
+            y++;
+        }
+    }
+}
+
+static void
+drawNumOnFrame(Frame *f, Tile *t, int fg, int y, int x, int num)
+{
+    Rect r;
+    char ch;
+
+    r = fixedFromPercRect(*t->rect);
+
+    while (num > 0) {
+        ch = ('0' + (num % 10));
+        setTileCell(f, &r, &y, &x,
+            (Cell){
+                .str = {ch,'\0'},
+                .fg = fg,
+            });
+        num /= 10;
+        x--;
+    }
+}
+
+static void
+drawBufNameOnFrame(Frame *f, Tile *t, int y, int x)
+{
+    char ch, *str;
+    int ch_i;
+    Rect r;
+
+    r = fixedFromPercRect(*t->rect);
+
+    // draw tile name
+    str = t->buf->name;
+    for (ch_i = 0; ch_i < (int)strlen(str); ch_i++) {
+        ch = str[ch_i];
+        setTileCell(f, &r, &y, &x, (Cell){.str = {ch, '\0'}});
+        x++;
+    }
+}
+
+static void
+drawStrOnFrame(Frame *f, char *str, Tile *t, int y, int x)
+{
+    int ch_i;
+    Rect r;
+
+    r = fixedFromPercRect(*t->rect);
+
+    for (ch_i = 0; ch_i < (int)strlen(str); ch_i++) {
+        setTileCell(f, &r, &y, &x, (Cell){.str = {str[ch_i], '\0'}});
+        x++;
+    }
+}
+
+static int
+calcLnWraps(int x1, int x2, int *ln_len, int *xpadn)
+{
+    int ch_wid;
+    ch_wid = ((x2 - 1) - x1 - (*xpadn + 2));
+    if (*ln_len == 0 || ch_wid <= 0)
+        return 1;
+    else
+        return ((*ln_len + ch_wid - 1) / ch_wid);
+}
+

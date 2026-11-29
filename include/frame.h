@@ -1,10 +1,8 @@
 #pragma once
 
-#include <assert.h>
-#include <stddef.h>
-#include <string.h>
-
-typedef struct Tab Tab;
+#include "types/mode.h"
+#include "types/tab.h"
+#include "utils/list.h"
 
 typedef struct Cell Cell;
 struct Cell {
@@ -13,12 +11,16 @@ struct Cell {
     int bg;
 };
 
-typedef struct LLCell LLCell;
+DEF_LIST(LCell, Cell, lc)
+DEF_LIST(LLCell, LCell*, llc)
+
 typedef struct Frame Frame;
 struct Frame {
     LLCell *prev;
     LLCell *curr;
 };
+
+typedef struct Tiler Tiler;
 
 Frame *initFrame();
 void freeFrame(Frame *frame);
@@ -27,3 +29,6 @@ void reszFrame(Frame *frame, Tab tab);
 void setFrameCell(Frame *frame, int row, int col, Cell cell);
 void drawFrame(Frame *frame);
 void clearPrevFrame(Frame *frame);
+
+void drawTilesOnFrame(Frame *frame, Tiler *tiler, Mode mode, char *cmd_str);
+

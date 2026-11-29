@@ -1,22 +1,10 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <signal.h>
-#include <sys/ioctl.h>
+#pragma once
 
-typedef struct CmdGen CmdGen;
-typedef struct LBuf LBuf;
-typedef struct LLCh LLCh;
-typedef struct Frame Frame;
-typedef struct Tiler Tiler;
+#include "cmd.h"
+#include "frame.h"
+#include "tiler.h"
 
-enum Mode : int {
-    RESIZING,
-    TYPING,
-    EDITING,
-    CHHIGHLIGHT,
-    LNHIGHLIGHT,
-};
-typedef enum Mode Mode;
+#include "types/mode.h"
 
 typedef struct App App;
 struct App {

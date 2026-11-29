@@ -1,17 +1,30 @@
-#include "geometry.h"
-#include "term.h"
+#pragma once
 
-struct termios orig;
-int is_raw;
+#include <signal.h>
+#include <stdlib.h>
+#include <stdio.h>
+#include <string.h>
+#include <sys/ioctl.h>
+#include <termios.h>
+#include <unistd.h>
 
-void
+#include "types/rect.h"
+#include "types/tab.h"
+
+#define PERC_DENOM 1024
+#define INC 32
+
+static struct termios orig;
+static int is_raw;
+
+static inline void
 clearScreen()
 {
     printf("\x1b[2J");
     fflush(stdout);
 }
 
-int
+static inline int
 getch()
 {
     unsigned char ch;
@@ -21,63 +34,63 @@ getch()
     return ch;
 }
 
-void
+static inline void
 showCurs()
 {
     printf("\x1b[?25h");
 }
 
-void
+static inline void
 hideCurs()
 {
     printf("\x1b[?25l");
 }
 
-void
+static inline void
 setCursBar()
 {
     printf("\x1b[5 q");
 }
 
-void
+static inline void
 setCursSolidBar()
 {
     printf("\x1b[6 q");
 }
 
-void
+static inline void
 setCursBlock()
 {
     printf("\x1b[1 q");
 }
 
-void
+static inline void
 saveCursPos()
 {
     printf("\x1b[s");
 }
 
-void
+static inline void
 loadCursPos()
 {
     printf("\x1b[u");
 }
 
-void
+static inline void
 enterAltScreen()
 {
     printf("\x1b[?1049h");
     fflush(stdout);
 }
 
-void
+static inline void
 exitAltScreen()
 {
     printf("\x1b[?1049l");
     fflush(stdout);
 }
 
-void
+static inline void
 setColors(int fg, int bg)
 {
     if (fg <= 0 || bg <= 0)
@@ -88,19 +101,19 @@ setColors(int fg, int bg)
         printf("\033[48;5;%dm", bg);
 }
 
-void
+static inline void
 moveCursTo(int row, int col)
 {
     printf("\x1b[%d;%dH", row + 1, col + 1);
 }
 
-void
+static inline void
 drawStrAtLoc(int row, int col, const char *str)
 {
     printf("\x1b[%d;%dH%s", row + 1, col + 1, str);
 }
 
-Tab
+static inline Tab
 getTermSz()
 {
     struct winsize ws;
@@ -113,8 +126,8 @@ getTermSz()
     return (Tab){ws.ws_row, ws.ws_col};
 }
 
-void
-disableRaw(void)
+static inline void
+disableRaw()
 {
     if (!is_raw) return;
 
@@ -123,7 +136,7 @@ disableRaw(void)
     is_raw = 0;
 }
 
-void
+static inline void
 handleDeath(int sig)
 {
     // resets colors, moves back to main screen, etc
@@ -137,7 +150,7 @@ handleDeath(int sig)
     raise(sig);
 }
 
-int
+static inline int
 enableRaw()
 {
     static int registered = 0;
@@ -191,19 +204,19 @@ enableRaw()
     return 0;
 }
 
-int
+static inline int
 fixedFromPercX(int x)
 {
     return x * getTermSz().cols / PERC_DENOM;
 }
 
-int
+static inline int
 fixedFromPercY(int y)
 {
     return y * getTermSz().rows / PERC_DENOM;
 }
 
-Rect
+static inline Rect
 fixedFromPercRect(Rect rect)
 {
     return (Rect){
@@ -214,7 +227,7 @@ fixedFromPercRect(Rect rect)
     };
 }
 
-int
+static inline int
 percFromFixedX(int x)
 {
     Tab sz = getTermSz();
@@ -223,7 +236,7 @@ percFromFixedX(int x)
     return x * PERC_DENOM / sz.cols;
 }
 
-int
+static inline int
 percFromFixedY(int y)
 {
     Tab sz = getTermSz();

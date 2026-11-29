@@ -1,22 +1,18 @@
-#include <signal.h>
-#include <limits.h>
-
 #include "app.h"
-#include "buf.h"
+
 #include "client.h"
-#include "cmd.h"
-#include "cursor.h"
-#include "frame.h"
-#include "geometry.h"
 #include "server.h"
-#include "term.h"
-#include "tile.h"
-#include "tiler.h"
 #include "utils/clipboard.h"
 #include "utils/list.h"
+#include "utils/term.h"
 #include "utils/xmem.h"
 
-DEF_LIST(LBuf, Buf*, lb)
+#include <ctype.h>
+#include <limits.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <signal.h>
+#include <sys/ioctl.h>
 
 static void freeApp(App *app);
 static int tryCmd(App *app, Cmd *cmd);
@@ -34,6 +30,7 @@ main(int argc, char *argv[])
 {
     App *app;
     char lbufs_name[64];
+    char cmd_str[256];
     CmdStat cmdstat;
     int i, isnum_arg1;
 
@@ -95,8 +92,15 @@ main(int argc, char *argv[])
         }
 
         reszFrame(app->frame, getTermSz());
-        drawTilesOnFrame(app->tiler, app->frame, app->mode, &app->cg->curr);
 
+        if (app->cg->curr.num == 0)
+            snprintf(cmd_str, sizeof(cmd_str), "%s", app->cg->curr.keys);
+        else
+            snprintf(cmd_str, sizeof(cmd_str), "%d%s",
+                    app->cg->curr.num, app->cg->curr.keys);
+
+        roundCursInBounds(getSel(app->tiler));
+        drawTilesOnFrame(app->frame, app->tiler, app->mode, cmd_str);
         drawFrame(app->frame);
         updateCurs(getSel(app->tiler));
         fflush(stdout);

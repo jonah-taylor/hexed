@@ -1,9 +1,11 @@
 #pragma once
 
-typedef struct Cursor Cursor;
-typedef struct LLCh LLCh;
-typedef struct LBuf LBuf;
-typedef struct LDif LDif;
+#include "cursor.h"
+
+#include "utils/list.h"
+
+DEF_LIST(LCh, char, lch)
+DEF_LIST(LLCh, LCh*, llch)
 
 typedef struct Dif Dif;
 struct Dif {
@@ -13,14 +15,18 @@ struct Dif {
     Cursor *curs;
 };
 
+DEF_LIST(LDif, Dif*, ld)
+
 typedef struct Buf Buf;
 struct Buf {
     char *name;
     LLCh *lns;
-    LLCh *snapshot; // used for to find diff
+    LLCh *snapshot;
     LDif *undo;
     LDif *redo;
 };
+
+DEF_LIST(LBuf, Buf*, lb)
 
 Buf* initBuf(const char *name);
 void freeBuf(Buf *buf);

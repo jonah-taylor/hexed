@@ -1,3 +1,5 @@
+#include "server.h"
+
 #include <arpa/inet.h>
 #include <ctype.h>
 #include <errno.h>
@@ -9,12 +11,6 @@
 #include <sys/socket.h>
 #include <sys/stat.h>
 #include <unistd.h>
-
-#include "app.h"
-#include "buf.h"
-#include "utils/list.h"
-
-DEF_LIST(LBuf, Buf*, lb)
 
 int
 startServer(int *fd, int *port)

@@ -1,13 +1,10 @@
-#include "app.h"
-#include "buf.h"
-#include "cursor.h"
-#include "cmd.h"
-#include "frame.h"
-#include "geometry.h"
-#include "term.h"
-#include "tile.h"
 #include "tiler.h"
+
+#include "types/mode.h"
+#include "utils/term.h"
 #include "utils/xmem.h"
+
+#include <stdlib.h>
 
 #define TILES_INIT_CAP 4
 #define SWAP(A, B) \
@@ -18,7 +15,7 @@
     } while (0);
 
 static int getTileIdxInCursDir(Tiler *tiler, Dir dir);
-static int getTileIdxAtPoint(Tiler *tiler, int x, int y, bool fixed);
+static int getTileIdxAtPoint(Tiler *tiler, int x, int y, int is_fixed);
 static int countTilesAtPoint(Tiler *tiler, int x, int y);
 static void walkSelEdge(Tiler *tiler, Dir dir,
         int *in[], int *i_len,
@@ -66,20 +63,6 @@ Tile*
 getSel(Tiler *tiler)
 {
     return tiler->tiles[tiler->sel_idx];
-}
-
-void
-drawTilesOnFrame(Tiler *tiler, Frame *frame, Mode mode, Cmd *cmd)
-{
-    int i;
-    Mode fm;
-    for (i = 0; i < tiler->ts_len; i++) {
-        fm = mode;
-        if (fm == LNHIGHLIGHT || fm == CHHIGHLIGHT)
-            if (i != tiler->sel_idx)
-                fm = EDITING;
-        drawTileOnFrame(tiler->tiles[i], frame, fm, cmd);
-    }
 }
 
 void
@@ -229,7 +212,7 @@ rmSel(Tiler *tiler)
 }
 
 void
-reszSel(Tiler *tiler, Dir dir, bool growing)
+reszSel(Tiler *tiler, Dir dir, int is_growing)
 {
     int i;
     Rect *rect;
@@ -244,7 +227,7 @@ reszSel(Tiler *tiler, Dir dir, bool growing)
     walkSelEdge(tiler, dir, &inner, &i_len, &outer, &o_len);
 
     // shrink in opposite direction if on the edge
-    if (growing && o_len == 0) {
+    if (is_growing && o_len == 0) {
         free(inner);
         free(outer);
         switch (dir) {
@@ -264,8 +247,8 @@ reszSel(Tiler *tiler, Dir dir, bool growing)
     }
 
     // min size check on shrinking side
-    for (i = 0; i < ((growing) ? o_len : i_len); i++) {
-        rect = tiler->tiles[(growing) ? outer[i] : inner[i]]->rect;
+    for (i = 0; i < ((is_growing) ? o_len : i_len); i++) {
+        rect = tiler->tiles[(is_growing) ? outer[i] : inner[i]]->rect;
         switch (dir) {
         case UP:
         case DOWN:
@@ -291,16 +274,16 @@ reszSel(Tiler *tiler, Dir dir, bool growing)
         rect = tiler->tiles[inner[i]]->rect;
         switch (dir) {
         case UP:
-            rect->y1 += (growing) ? -vel : vel;
+            rect->y1 += (is_growing) ? -vel : vel;
             break;
         case DOWN:
-            rect->y2 += (growing) ? vel : -vel;
+            rect->y2 += (is_growing) ? vel : -vel;
             break;
         case LEFT:
-            rect->x1 += (growing) ? -vel : vel;
+            rect->x1 += (is_growing) ? -vel : vel;
             break;
         case RIGHT:
-            rect->x2 += (growing) ? vel : -vel;
+            rect->x2 += (is_growing) ? vel : -vel;
             break;
         }
     }
@@ -310,16 +293,16 @@ reszSel(Tiler *tiler, Dir dir, bool growing)
         rect = tiler->tiles[outer[i]]->rect;
         switch (dir) {
         case UP:
-            rect->y2 += (growing) ? -vel : vel;
+            rect->y2 += (is_growing) ? -vel : vel;
             break;
         case DOWN:
-            rect->y1 += (growing) ? vel : -vel;
+            rect->y1 += (is_growing) ? vel : -vel;
             break;
         case LEFT:
-            rect->x2 += (growing) ? -vel : vel;
+            rect->x2 += (is_growing) ? -vel : vel;
             break;
         case RIGHT:
-            rect->x1 += (growing) ? vel : -vel;
+            rect->x1 += (is_growing) ? vel : -vel;
             break;
         }
     }
@@ -375,14 +358,14 @@ getTileIdxInCursDir(Tiler *tiler, Dir dir)
 }
 
 static int
-getTileIdxAtPoint(Tiler *tiler, int x, int y, bool fixed)
+getTileIdxAtPoint(Tiler *tiler, int x, int y, int is_fixed)
 {
     Rect *rect;
     int i;
 
     for (i = 0; i < tiler->ts_len; i++) {
         rect = tiler->tiles[i]->rect;
-        if (fixed) {
+        if (is_fixed) {
             if (fixedFromPercX(rect->x1) <= x && x <= fixedFromPercX(rect->x2))
             if (fixedFromPercY(rect->y1) <= y && y <= fixedFromPercY(rect->y2))
                 return i;

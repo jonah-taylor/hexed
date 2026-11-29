@@ -1,33 +1,10 @@
-#include "app.h"
-#include "buf.h"
-#include "cmd.h"
-#include "cursor.h"
-#include "frame.h"
-#include "geometry.h"
-#include "term.h"
 #include "tile.h"
+
 #include "utils/list.h"
+#include "utils/term.h"
 #include "utils/xmem.h"
 
-#define RESZCOL 9 // red
-#define SPACECOL 247 // light gray
-#define HLBGCOL 253 // lighter gray
-#define HLFGCOL 0 // white
-
-DEF_LIST(LCh, char, lch)
-DEF_LIST(LLCh, LCh*, llch)
-DEF_LIST(LBkCv, BkCv, lbkcv)
-
-static void roundCursInBounds(Tile *t);
-inline static void setTileCell(Rect *r, Frame *f, int *y, int *x, Cell c);
-inline static int calcNumLen(int lns);
-static void drawNumOnFrame(Tile *t, Frame *f, int fg, int x, int y, int n);
-static void drawLnOnFrame(Tile *t, Frame *f, Mode mode, int x, int y, int ln_i);
-static void drawBufNameOnFrame(Tile *t, Frame *f, int x, int y);
-static void drawCmdOnFrame(Tile *t, Cmd *cmd, Frame *f, int x, int y);
-static int calcLnHeight(Rect *r, int *ln_len, int *xpadn);
-static int isChHilit(Tile *t, int *ln, int *ch);
-static int isLnHilit(Tile *t, int *ln);
+#include <ctype.h>
 
 Tile*
 initTile(Rect rect, Buf *buf)
@@ -115,68 +92,6 @@ rmBkCv(Tile *t, Buf *buf)
 }
 
 void
-drawTileOnFrame(Tile *t, Frame *f, Mode m, Cmd *c)
-{
-    int ln_i, num_fg, x, y;
-    int xpadn;
-    Rect r;
-    LLCh *lns;
-
-    roundCursInBounds(t);
-
-    lns = t->buf->lns;
-    r = fixedFromPercRect(*t->rect);
-    xpadn = calcNumLen(lns->len);
-    num_fg = (m == RESIZING) ? RESZCOL : 0;
-
-    // draw line at cursor
-    y = (r.y2 - r.y1) / 2;
-    ln_i = t->curs->ln;
-    x = calcNumLen(ln_i + 1);
-    drawNumOnFrame(t, f, num_fg, y, x, (ln_i + 1));
-    x = xpadn + 2;
-    drawLnOnFrame(t, f, m, y, x, ln_i);
-
-    // draw lines under cursor
-    y = (r.y2 - r.y1) / 2;
-    for (ln_i = t->curs->ln + 1; ln_i < lns->len; ln_i++) {
-        y += calcLnHeight(&r, &lns->items[ln_i - 1]->len, &xpadn);
-        if (y >= (r.y2 - r.y1) - 1) break;
-        x = xpadn;
-        drawNumOnFrame(t, f, num_fg, y, x, (ln_i - t->curs->ln));
-        x = xpadn + 2;
-        drawLnOnFrame(t, f, m, y, x, ln_i);
-    }
-    // ~ filler
-    y++;
-    for (x = 0; y < (r.y2 - r.y1) - 1; y++)
-        setTileCell(&r, f, &y, &x, (Cell){.str = "~", .fg = SPACECOL});
-
-    // draw lines above cursor
-    y = (r.y2 - r.y1) / 2;
-    for (ln_i = t->curs->ln - 1; ln_i >= 0; ln_i--) {
-        y -= calcLnHeight(&r, &lns->items[ln_i]->len, &xpadn);
-        if (y < 0) break;
-        x = xpadn;
-        drawNumOnFrame(t, f, num_fg, y, x, (t->curs->ln - ln_i));
-        x = xpadn + 2;
-        drawLnOnFrame(t, f, m, y, x, ln_i);
-    }
-
-    // ~ filler
-    y--;
-    for (x = 0; y >= 0; y--)
-        setTileCell(&r, f, &y, &x, (Cell){.str = "~", .fg = SPACECOL});
-
-    x = (r.x2 - r.x1) - strlen(t->buf->name) - 1;
-    y = (r.y2 - r.y1) - 1;
-    drawBufNameOnFrame(t, f, y, x);
-    x = calcNumLen(c->num);
-    y = (r.y2 - r.y1) - 1;
-    drawCmdOnFrame(t, c, f, y, x);
-}
-
-void
 updateCurs(Tile *t)
 {
     int x, y;
@@ -187,7 +102,7 @@ updateCurs(Tile *t)
 
     lns = t->buf->lns;
     r = fixedFromPercRect(*t->rect);
-    xpadn = calcNumLen(lns->len);
+    xpadn = snprintf(0, 0, "%d", lns->len);
     ln_len = t->curs->ch + 1;
 
     y = (r.y2 - r.y1) / 2;
@@ -553,7 +468,7 @@ rmNextCh(Tile *t)
     lchRm(ln, t->curs->ch);
 }
 
-static void
+void
 roundCursInBounds(Tile *t)
 {
     LLCh *lns;
@@ -580,147 +495,7 @@ roundCursInBounds(Tile *t)
         t->curs->vch = 0;
 }
 
-inline static void
-setTileCell(Rect *r, Frame *f, int *y, int *x, Cell c)
-{
-    if (*x < 0 || *x >= (r->x2 - r->x1) - 1) return;
-    if (*y < 0 || *y >= (r->y2 - r->y1)) return;
-
-    setFrameCell(f, (r->y1 + *y), (r->x1 + *x), c);
-}
-
-static int
-calcNumLen(int lns)
-{
-    int xpadn = 0;
-    while (lns > 0) {
-        lns /= 10;
-        xpadn++;
-    }
-    xpadn--;
-    return xpadn;
-}
-
-static void
-drawLnOnFrame(Tile *t, Frame *f, Mode m, int y, int x, int ln_i)
-{
-    int ch_i, xpadn, fg, bg;
-    Rect r;
-    LLCh *lns;
-    char ch;
-
-    r = fixedFromPercRect(*t->rect);
-    r.y2--;
-
-    lns = t->buf->lns;
-    xpadn = x;
-
-    // draw each line char
-    for (ch_i = 0; ch_i < lns->items[ln_i]->len; ch_i++) {
-        fg = 0;
-        bg = 0;
-        if ((m == CHHIGHLIGHT && isChHilit(t, &ln_i, &ch_i))
-                || (m == LNHIGHLIGHT && isLnHilit(t, &ln_i))) {
-            fg = HLFGCOL;
-            bg = HLBGCOL;
-        }
-        ch = lns->items[ln_i]->items[ch_i];
-        if (ch == ' ')
-            if (ch_i % 4 == 0
-                    && ch_i + 3 < lns->items[ln_i]->len
-                    && strncmp(lns->items[ln_i]->items + ch_i, "    ", 4) == 0)
-                setTileCell(&r, f, &y, &x, 
-                        (Cell){.str = {(char)0xE2, (char)0x94, (char)0x82, 0},
-                        .fg = SPACECOL, .bg = bg});
-            else
-                setTileCell(&r, f, &y, &x, 
-                        (Cell){.str = {(char)0xC2, (char)0xB7, 0, 0},
-                        .fg = SPACECOL, .bg = bg});
-        else
-            setTileCell(&r, f, &y, &x, (Cell){.str = {ch, '\0'}, .fg = fg, .bg = bg});
-
-        x++;
-
-        // wrap at tile width
-        if (r.x1 + x == r.x2 - 1) {
-            x = xpadn;
-            y++;
-        }
-    }
-}
-
-static void
-drawNumOnFrame(Tile *t, Frame *f, int fg, int y, int x, int num)
-{
-    Rect r;
-    char ch;
-
-    r = fixedFromPercRect(*t->rect);
-
-    while (num > 0) {
-        ch = ('0' + (num % 10));
-        setTileCell(&r, f, &y, &x,
-            (Cell){
-                .str = {ch,'\0'},
-                .fg = fg,
-            });
-        num /= 10;
-        x--;
-    }
-}
-
-static void
-drawBufNameOnFrame(Tile *t, Frame *f, int y, int x)
-{
-    char ch, *str;
-    int ch_i;
-    Rect r;
-
-    r = fixedFromPercRect(*t->rect);
-
-    // draw tile name
-    str = t->buf->name;
-    for (ch_i = 0; ch_i < (int)strlen(str); ch_i++) {
-        ch = str[ch_i];
-        setTileCell(&r, f, &y, &x, (Cell){.str = {ch, '\0'}});
-        x++;
-    }
-}
-
-static void
-drawCmdOnFrame(Tile *t, Cmd *c, Frame *f, int y, int x)
-{
-    char ch, *str;
-    int ch_i;
-    Rect r;
-
-    r = fixedFromPercRect(*t->rect);
-
-    // draw cmd num
-    drawNumOnFrame(t, f, 0, y, x, c->num);
-    x++;
-
-    // draw cmd keys
-    str = c->keys;
-    for (ch_i = 0; ch_i < c->klen; ch_i++) {
-        ch = str[ch_i];
-        setTileCell(&r, f, &y, &x, (Cell){.str = {ch, '\0'}});
-        x++;
-    }
-}
-
-static int
-calcLnHeight(Rect *r, int *ln_len, int *xpadn)
-{
-    int ch_wid;
-    ch_wid = ((r->x2 - 1) - r->x1 - (*xpadn + 2));
-    if (*ln_len == 0 || ch_wid <= 0)
-        return 1;
-    else
-        return ((*ln_len + ch_wid - 1) / ch_wid);
-}
-
-static int
+int
 isChHilit(Tile *t, int *ln, int *ch)
 {
     int loln, hiln, loch, hich;
@@ -757,7 +532,7 @@ isChHilit(Tile *t, int *ln, int *ch)
     return true;
 }
 
-static int
+int
 isLnHilit(Tile *t, int *ln)
 {
     int loln, hiln;

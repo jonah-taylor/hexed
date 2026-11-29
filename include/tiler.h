@@ -1,19 +1,10 @@
 #pragma once
 
-#include <stdbool.h>
-#include <stdlib.h>
-
-typedef struct Cmd Cmd;
-enum Dir : int;
-typedef enum Dir Dir;
-typedef struct Frame Frame;
-enum Mode : int;
-typedef enum Mode Mode;
-typedef struct Tile Tile;
+#include "tile.h"
+#include "types/dir.h"
 
 typedef struct Tiler Tiler;
-struct Tiler
-{
+struct Tiler {
     Tile **tiles;
     int ts_len, ts_cap;
     int sel_idx;
@@ -24,12 +15,11 @@ void freeTiler(Tiler *tiler);
 
 Tile *getSel(Tiler *tiler);
 
-void drawTilesOnFrame(Tiler *tiler, Frame *frame, Mode mode, Cmd *cmd);
 void newTile(Tiler *tiler, Dir dir, Buf *buf);
 
 void selTileInCursDir(Tiler *tiler, Dir dir);
 void swapCursDir(Tiler *tiler, Dir);
 
 void rmSel(Tiler *tiler);
-void reszSel(Tiler *tiler, Dir dir, bool growing);
+void reszSel(Tiler *tiler, Dir dir, int is_growing);
 void rotTilesCW(Tiler *tiler);

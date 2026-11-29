@@ -1,6 +1,6 @@
 #pragma once
 
-typedef struct App App;
+#include "app.h"
 
 int startServer(int *fd, int *port);
 void flushServer(App *app);

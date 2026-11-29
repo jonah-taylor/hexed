@@ -1,15 +1,9 @@
 #include "buf.h"
-#include "cursor.h"
+
 #include "utils/list.h"
 #include "utils/xmem.h"
 
 #define MIN(a,b) ((a) < (b) ? (a) : (b))
-
-DEF_LIST(LCh, char, lch)
-DEF_LIST(LLCh, LCh*, llch)
-
-DEF_LIST(LBuf, Buf*, lb)
-DEF_LIST(LDif, Dif*, ld)
 
 static Dif* newDifOnChng(Buf *buf, Cursor *curs);
 static void freeDif(Dif *dif);

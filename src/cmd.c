@@ -1,7 +1,9 @@
 #include "cmd.h"
-#include "term.h"
 
+#include "utils/term.h"
 #include "utils/xmem.h"
+
+#include <limits.h>
 
 #define NUM_CAP 100000
 

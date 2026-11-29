@@ -11,7 +11,8 @@ Saving the buffer to the file
 
 BUGS
 
-None apparent
+If you do 1000dd in a tile when there is another cursor beneath you in another tile (same buffer)
+SUMMARY: AddressSanitizer: heap-use-after-free src/frame.c:292 in drawLnOnFrame
 
 
 SUPER FUTURE

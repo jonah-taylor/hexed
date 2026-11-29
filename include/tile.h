@@ -1,22 +1,18 @@
 #pragma once
 
-#include <ctype.h>
-#include <stdio.h>
+#include "buf.h"
+#include "cursor.h"
 
-typedef struct Buf Buf;
-typedef struct Cmd Cmd;
-typedef struct Cursor Cursor;
-typedef struct Frame Frame;
-typedef struct LBkCv LBkCv;
-typedef struct LCh LCh;
-enum Mode : int;
-typedef struct Rect Rect;
+#include "types/mode.h"
+#include "types/rect.h"
 
-typedef struct BkCv BkCv; // buffer key, cursor value
+typedef struct BkCv BkCv;
 struct BkCv {
     Buf *buf; // key
     Cursor *curs; // val
 };
+
+DEF_LIST(LBkCv, BkCv, lbkcv)
 
 typedef struct Tile Tile;
 struct Tile {
@@ -33,7 +29,7 @@ void saveCursToBkCv(Tile *t);
 Cursor getCursFromBkCv(Tile *t);
 void rmBkCv(Tile *t, Buf *buf);
 
-void drawTileOnFrame(Tile *tile, Frame *frame, Mode mode, Cmd *cmd);
+void roundCursInBounds(Tile *t);
 void updateCurs(Tile *t);
 
 void typeChar(Tile *t, char ch);
@@ -70,4 +66,8 @@ void rmNextCh(Tile *t);
 void unindentLnFront(Tile *t);
 void indentLnFront(Tile *t);
 
+int isChHilit(Tile *t, int *ln, int *ch);
+int isLnHilit(Tile *t, int *ln);
+
 char *strFromHL(Tile *t, Mode m);
+
