@@ -267,6 +267,31 @@ typeBksp(Tile *t)
     t->curs->ch--;
 }
 
+void rmLnNL(Tile *t)
+{
+    LLCh *lns;
+    LCh *ln;
+    int sv_ch;
+
+    lns = t->buf->lns;
+    ln = lns->items[t->curs->ln];
+
+    sv_ch = t->curs->ch;
+    mvDown(t);
+    t->curs->ch = 0;
+    typeBksp(t);
+
+    ln = lns->items[t->curs->ln];
+    while (t->curs->ch < ln->len && ln->items[t->curs->ch] == ' ')
+        rmNextCh(t);
+
+    if (t->curs->ch != ln->len)
+        typeChar(t, ' ');
+
+    t->curs->ch = sv_ch;
+    t->curs->ch = t->curs->ideal_ch;
+}
+
 void
 typeTab(Tile *t)
 {

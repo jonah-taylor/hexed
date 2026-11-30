@@ -229,16 +229,16 @@ tryCmd(App *app, Cmd *c)
         if (c->klen == 1) return INCOMPLETE;
         key = c->keys[1];
         switch (key) {
-        case 'c': rmLn(tile); app->mode = TYPING; setCursBar();
-                  return USED;
-        case 'h': rmLnBeforeCurs(tile); app->mode = TYPING; setCursBar();
-                  return USED;
-        case 'l': rmLnAfterCurs(tile); app->mode = TYPING; setCursBar();
-                  return USED;
-        case 'j': rmLnBelow(tile); app->mode = TYPING; setCursBar();
-                  return USED;
-        case 'k': rmLnAbove(tile); app->mode = TYPING; setCursBar();
-                  return USED;
+        case 'c': rmLn(tile); app->mode = TYPING;
+                  setCursBar(); return USED;
+        case 'h': rmLnBeforeCurs(tile); app->mode = TYPING;
+                  setCursBar(); return USED;
+        case 'l': rmLnAfterCurs(tile); app->mode = TYPING;
+                  setCursBar(); return USED;
+        case 'j': rmLnBelow(tile); app->mode = TYPING;
+                  setCursBar(); return USED;
+        case 'k': rmLnAbove(tile); app->mode = TYPING;
+                  setCursBar(); return USED;
         case 'w':
             app->mode = CHHIGHLIGHT;
             tryCmd(app, &(Cmd){.keys = "w", .klen = 1, .num = 0});
@@ -278,6 +278,7 @@ tryCmd(App *app, Cmd *c)
         case 'l': rmLnAfterCurs(tile); return USED;
         case 'j': rmLnBelow(tile); return USED;
         case 'k': rmLnAbove(tile); return USED;
+        case 'n': rmLnNL(tile); return USED;
         case 'w':
             app->mode = CHHIGHLIGHT;
             tryCmd(app, &(Cmd){.keys = "w", .klen = 1, .num = 0});
@@ -312,8 +313,8 @@ tryCmd(App *app, Cmd *c)
               reszSel(app->tiler, LEFT, true) : mvLeft(tile);
         return USED;
 
-    case 'H': selTileInCursDir(app->tiler, LEFT);
-              app->mode = EDITING; return USED;
+    case 'H': selTileInCursDir(app->tiler, LEFT); return USED;
+
     case 'i': mvFastLeft(tile); return USED;
     case 'I': mvFullLeft(tile); return USED;
 
@@ -321,21 +322,18 @@ tryCmd(App *app, Cmd *c)
             reszSel(app->tiler, DOWN, true) : mvDown(tile);
         return USED;
 
-    case 'J': selTileInCursDir(app->tiler, DOWN);
-              app->mode = EDITING; return USED;
+    case 'J': selTileInCursDir(app->tiler, DOWN); return USED;
 
     case 'k': (app->mode == RESIZING) ?
         reszSel(app->tiler, UP, true) : mvUp(tile); return USED;
 
-    case 'K': selTileInCursDir(app->tiler, UP);
-              app->mode = EDITING; return USED;
+    case 'K': selTileInCursDir(app->tiler, UP); return USED;
 
     case 'l': (app->mode == RESIZING) ?
             reszSel(app->tiler, RIGHT, true) : mvRight(tile);
         return USED;
 
-    case 'L': selTileInCursDir(app->tiler, RIGHT);
-              app->mode = EDITING; return USED;
+    case 'L': selTileInCursDir(app->tiler, RIGHT); return USED;
 
     case 'm': jmpDown(tile, 10); return USED;
     case 'M': jmpUp(tile, 10); return USED;
@@ -396,14 +394,10 @@ tryCmd(App *app, Cmd *c)
             return INCOMPLETE;
         key = c->keys[1];
         switch(key) {
-        case 'h': newTile(app->tiler, LEFT, app->lbufs->items[0]);
-                  app->mode = EDITING; return USED;
-        case 'j': newTile(app->tiler, DOWN, app->lbufs->items[0]);
-                  app->mode = EDITING; return USED;
-        case 'k': newTile(app->tiler, UP, app->lbufs->items[0]);
-                  app->mode = EDITING; return USED;
-        case 'l': newTile(app->tiler, RIGHT, app->lbufs->items[0]);
-                  app->mode = EDITING; return USED;
+        case 'h': newTile(app->tiler, LEFT, app->lbufs->items[0]); return USED;
+        case 'j': newTile(app->tiler, DOWN, app->lbufs->items[0]); return USED;
+        case 'k': newTile(app->tiler, UP, app->lbufs->items[0]); return USED;
+        case 'l': newTile(app->tiler, RIGHT, app->lbufs->items[0]); return USED;
         default: shiftKeysLeft(app->cg, c->klen - 1); return RERUN;
         }
 
@@ -436,7 +430,6 @@ tryCmd(App *app, Cmd *c)
         return USED;
 
     case 'x':
-
         if (app->mode == LNHIGHLIGHT || app->mode == CHHIGHLIGHT) {
             str = strFromHL(tile, app->mode);
             writeToClipboard(str);

@@ -1,7 +1,5 @@
 FEATURES
 
-dn deletes the newline (aka. appends next line to the end of the current line)
-
 Add fast travel with f key
 
 Saving the buffer to the file

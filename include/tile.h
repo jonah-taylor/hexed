@@ -42,6 +42,8 @@ void rmLnBelow(Tile *t);
 void rmLnAbove(Tile *t);
 
 void typeBksp(Tile *t);
+void rmLnNL(Tile *t);
+
 void typeTab(Tile *t);
 
 void mvLeft(Tile *t);
