@@ -162,7 +162,7 @@ clearPrevFrame(Frame *frame)
 }
 
 void
-drawTilesOnFrame(Frame *frame, Tiler *tiler, Mode mode, char *cmd_str)
+drawAllTilesOnFrame(Frame *frame, Tiler *tiler, Mode mode, char *cmd_str)
 {
     int i;
     Mode fm;
@@ -182,7 +182,6 @@ drawTileOnFrame(Frame *f, Tile *t, Mode m, char *cs)
     int xpadn;
     Rect r;
     LLCh *lns;
-
 
     lns = t->buf->lns;
     r = fixedFromPercRect(*t->rect);

@@ -66,6 +66,15 @@ getSel(Tiler *tiler)
 }
 
 void
+roundAllCursInBounds(Tiler *tiler)
+{
+    int i;
+    for (i = 0; i < tiler->ts_len; i++) {
+        roundCursInBounds(tiler->tiles[i]);
+    }
+}
+
+void
 newTile(Tiler *tiler, Dir dir, Buf *buf)
 {
     Tile *tile;

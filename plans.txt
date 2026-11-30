@@ -1,8 +1,6 @@
 FEATURES
 
-'y' has highlighting options like word and so on.
-
-newline creation has a default indentation the same size as the line above it
+dn deletes the newline (aka. appends next line to the end of the current line)
 
 Add fast travel with f key
 
@@ -10,9 +8,6 @@ Saving the buffer to the file
 
 
 BUGS
-
-If you do 1000dd in a tile when there is another cursor beneath you in another tile (same buffer)
-SUMMARY: AddressSanitizer: heap-use-after-free src/frame.c:292 in drawLnOnFrame
 
 
 SUPER FUTURE

@@ -99,8 +99,8 @@ main(int argc, char *argv[])
             snprintf(cmd_str, sizeof(cmd_str), "%d%s",
                     app->cg->curr.num, app->cg->curr.keys);
 
-        roundCursInBounds(getSel(app->tiler));
-        drawTilesOnFrame(app->frame, app->tiler, app->mode, cmd_str);
+        roundAllCursInBounds(app->tiler);
+        drawAllTilesOnFrame(app->frame, app->tiler, app->mode, cmd_str);
         drawFrame(app->frame);
         updateCurs(getSel(app->tiler));
         fflush(stdout);

@@ -14,6 +14,7 @@ Tiler *initTiler(Buf *buf);
 void freeTiler(Tiler *tiler);
 
 Tile *getSel(Tiler *tiler);
+void roundAllCursInBounds(Tiler *tiler);
 
 void newTile(Tiler *tiler, Dir dir, Buf *buf);
 

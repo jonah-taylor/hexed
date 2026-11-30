@@ -202,6 +202,7 @@ typeEnter(Tile *t)
 {
     LLCh *lns;
     LCh *ln, *nln;
+    int i;
     lns = t->buf->lns;
 
     if (strncmp(t->buf->name, "PORT ", 5) == 0)
@@ -212,11 +213,15 @@ typeEnter(Tile *t)
     nln = lns->items[t->curs->ln + 1];
 
     lchResz(nln, ln->len - t->curs->ch);
-    memmove(nln->items, (ln->items + t->curs->ch), nln->len);
+
+    memmove(nln->items, (ln->items + t->curs->ch), ln->len - t->curs->ch);
     ln->len = t->curs->ch;
 
+    for (i = 0; i < ln->len && ln->items[i] == ' '; i++)
+        lchIns(nln, 0, ' ');
+
     t->curs->ln++;
-    t->curs->ch = 0;
+    t->curs->ch = i;
 
     return 0;
 }
@@ -358,21 +363,38 @@ void
 newLnBelow(Tile *t)
 {
     LLCh *lns;
+    LCh *ln, *nln;
+    int i;
 
     lns = t->buf->lns;
+
     llchIns(lns, t->curs->ln + 1, initLCh());
+    ln = lns->items[t->curs->ln];
+    nln = lns->items[t->curs->ln + 1];
+
+    for (i = 0; i < ln->len && ln->items[i] == ' '; i++)
+        lchPush(nln, ' ');
+
     t->curs->ln++;
-    t->curs->ch = 0;
+    t->curs->ch = i;
 }
 
 void
 newLnAbove(Tile *t)
 {
     LLCh *lns;
+    LCh *ln, *nln;
+    int i;
 
     lns = t->buf->lns;
     llchIns(lns, t->curs->ln, initLCh());
-    t->curs->ch = 0;
+    ln = lns->items[t->curs->ln + 1];
+    nln = lns->items[t->curs->ln];
+
+    for (i = 0; i < ln->len && ln->items[i] == ' '; i++)
+        lchPush(nln, ' ');
+
+    t->curs->ch = i;
 }
 
 void

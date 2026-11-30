@@ -30,5 +30,5 @@ void setFrameCell(Frame *frame, int row, int col, Cell cell);
 void drawFrame(Frame *frame);
 void clearPrevFrame(Frame *frame);
 
-void drawTilesOnFrame(Frame *frame, Tiler *tiler, Mode mode, char *cmd_str);
+void drawAllTilesOnFrame(Frame *frame, Tiler *tiler, Mode mode, char *cmd_str);
 
