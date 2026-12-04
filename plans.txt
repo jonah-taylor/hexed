@@ -1,11 +1,17 @@
 FEATURES
 
-Add fast travel with f key
+Add first travel with f key f followed by h/j/k/l
+
+Add tile selection with G key followed by the tile idx (add idx to bottom of tile)
 
 Saving the buffer to the file
 
 
+
+
 BUGS
+
+f infinite loop
 
 
 SUPER FUTURE

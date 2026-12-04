@@ -3,7 +3,7 @@
 typedef struct Cmd Cmd;
 struct Cmd {
     int num;
-    char keys[16];
+    char keys[256];
     int klen;
 };
 

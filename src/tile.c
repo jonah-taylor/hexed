@@ -337,6 +337,44 @@ indentLnFront(Tile *t)
 }
 
 void
+mvToFirstKeyLeft(Tile *t, char ch)
+{
+    LCh *ln;
+    ln = t->buf->lns->items[t->curs->ln];
+    mvLeft(t);
+    while (t->curs->ch > 0 && ln->items[t->curs->ch] != ch)
+        mvLeft(t);
+}
+
+void
+mvToFirstKeyBelow(Tile *t, char ch)
+{
+    LCh *ln;
+    ln = t->buf->lns->items[t->curs->ln];
+    while (t->curs->ch < ln->len && ln->items[t->curs->ch] != ch)
+        mvLeft(t);
+}
+
+void
+mvToFirstKeyAbove(Tile *t, char ch)
+{
+    LCh *ln;
+    ln = t->buf->lns->items[t->curs->ln];
+    while (t->curs->ch < ln->len && ln->items[t->curs->ch] != ch)
+        mvLeft(t);
+}
+
+void
+mvToFirstKeyRight(Tile *t, char ch)
+{
+    LCh *ln;
+    ln = t->buf->lns->items[t->curs->ln];
+    mvRight(t);
+    while (t->curs->ch < ln->len && ln->items[t->curs->ch] != ch)
+        mvRight(t);
+}
+
+void
 mvLeft(Tile *t)
 {
     t->curs->ch--;

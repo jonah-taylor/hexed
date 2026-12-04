@@ -68,6 +68,11 @@ void rmNextCh(Tile *t);
 void unindentLnFront(Tile *t);
 void indentLnFront(Tile *t);
 
+void mvToFirstKeyLeft(Tile *t, char ch);
+void mvToFirstKeyBelow(Tile *t, char ch);
+void mvToFirstKeyAbove(Tile *t, char ch);
+void mvToFirstKeyRight(Tile *t, char ch);
+
 int isChHilit(Tile *t, int *ln, int *ch);
 int isLnHilit(Tile *t, int *ln);
 

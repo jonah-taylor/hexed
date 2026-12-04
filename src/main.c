@@ -30,7 +30,7 @@ main(int argc, char *argv[])
 {
     App *app;
     char lbufs_name[64];
-    char cmd_str[256];
+    char cmd_str[1024];
     CmdStat cmdstat;
     int i, isnum_arg1;
 
@@ -289,14 +289,14 @@ tryCmd(App *app, Cmd *c)
 
     case 'D': rmSel(app->tiler); return USED;
 
-    // case 'f':
-    //     if (c->klen == 1) return INCOMPLETE;
-    //     key = c->keys[1];
-    //     switch (key) {
-
-    //     }
-    //     return USED:
-
+    case 'f':
+        if (c->klen < 3) return INCOMPLETE;
+        if (c->num == 0) c->num = 1;
+        switch (c->keys[2]) {
+            case 'h': mvToFirstKeyLeft(tile, c->keys[1]); return USED;
+            case 'l': mvToFirstKeyRight(tile, c->keys[1]); return USED;
+            default: shiftKeysLeft(app->cg, c->klen - 1); return RERUN;
+        }
 
     case 'g':
         if (c->num <= 0)
