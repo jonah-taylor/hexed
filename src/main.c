@@ -53,6 +53,7 @@ main(int argc, char *argv[])
         .refr_bufs = 1,
         .fd = -1,
         .port = -1,
+        .search_str = xstrdup(""),
 
         .cg = initCmdGen(),
         .lbufs = initLBuf(),
@@ -436,8 +437,8 @@ tryCmd(App *app, Cmd *c)
             free(str);
             tryCmd(app, &(Cmd){.keys = "d", .klen = 1, .num = 0});
             app->mode = EDITING; setCursBlock();
-        } else
-            rmNextCh(tile);
+        }
+        rmNextCh(tile);
         return USED;
 
     case 'y':
@@ -450,6 +451,21 @@ tryCmd(App *app, Cmd *c)
     case ' ': app->mode = TYPING; setCursBar();
             pushUndo(tile->buf, tile->curs, 1); return USED;
 
+    case '/':
+        while (c->keys[c->klen - 1] != '\n'
+                && c->keys[c->klen - 1] != '\r') {
+            return INCOMPLETE;
+        }
+        c->keys[c->klen - 1] = '\0';
+        free(app->search_str);
+        app->search_str = xstrdup(c->keys + 1);
+        c->keys[c->klen - 1] = '\n';
+        gotoNextEqlStr(tile, app->search_str); return USED;
+        return USED;
+
+    case ',': gotoPrevEqlStr(tile, app->search_str); return USED;
+    case '.': gotoNextEqlStr(tile, app->search_str); return USED;
+
     case '<':
         if (app->mode == LNHIGHLIGHT || app->mode == CHHIGHLIGHT) {
             save_curs = *tile->curs;
@@ -460,7 +476,9 @@ tryCmd(App *app, Cmd *c)
             setCursBlock();
             return USED;
         }
-        unindentLnFront(tile); return USED;
+        unindentLnFront(tile);
+        return USED;
+
     case '>':
         if (app->mode == LNHIGHLIGHT || app->mode == CHHIGHLIGHT) {
             save_curs = *tile->curs;
@@ -471,7 +489,8 @@ tryCmd(App *app, Cmd *c)
             *tile->curs = save_curs;
             return USED;
         }
-        indentLnFront(tile); return USED;
+        indentLnFront(tile);
+        return USED;
 
     case 0x1A: // CTRL+Z
         exitAltScreen();
@@ -498,6 +517,7 @@ freeApp(App *app)
 {
     int i;
 
+    free(app->search_str);
     for (i = 0; i < app->lbufs->len; i++)
         freeBuf(app->lbufs->items[i]);
     freeCmdGen(app->cg);

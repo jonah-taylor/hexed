@@ -613,6 +613,8 @@ isChHilit(Tile *t, int *ln, int *ch)
         return false;
     if (*ln == hiln && *ch > hich)
         return false;
+    if (curs->ln == loln && curs->ch == loch && *ln == hiln && *ch == hich)
+        return false;
 
     return true;
 }
@@ -632,6 +634,79 @@ isLnHilit(Tile *t, int *ln)
         hiln = curs->vln;
 
     return *ln >= loln && *ln <= hiln;
+}
+
+void
+gotoPrevEqlStr(Tile *t, char *str)
+{
+    LLCh *lns;
+    LCh *ln;
+    int init_ch, init_ln;
+    int slen;
+
+    lns = t->buf->lns;
+    init_ch = t->curs->ch;
+    init_ln = t->curs->ln;
+    slen = strlen(str);
+
+    if (slen == 0)
+        return;
+
+    do {
+        // next pos
+        if (t->curs->ch == 0) {
+            if (t->curs->ln == 0)
+                t->curs->ln = lns->len - 1;
+            else
+                mvUp(t);
+            mvFullRight(t);
+        } else {
+            mvLeft(t);
+        }
+
+        // test eql
+        ln = lns->items[t->curs->ln];
+        if (ln->len - t->curs->ch >= slen
+                && strncmp(ln->items + t->curs->ch, str, slen) == 0)
+            return;
+    } while (t->curs->ch != init_ch || t->curs->ln != init_ln);
+}
+
+void
+gotoNextEqlStr(Tile *t, char *str)
+{
+    LLCh *lns;
+    LCh *ln;
+    int init_ch, init_ln;
+    int slen;
+
+    lns = t->buf->lns;
+    init_ch = t->curs->ch;
+    init_ln = t->curs->ln;
+    slen = strlen(str);
+
+    if (slen == 0)
+        return;
+
+    do {
+        // next pos
+        ln = t->buf->lns->items[t->curs->ln];
+        if (t->curs->ch >= ln->len - 1) {
+            if (t->curs->ln == lns->len - 1)
+                t->curs->ln = 0;
+            else
+                mvDown(t);
+            t->curs->ch = 0;
+        } else {
+            mvRight(t);
+        }
+
+        // test eql
+        ln = t->buf->lns->items[t->curs->ln];
+        if (ln->len - t->curs->ch >= slen
+                && strncmp(ln->items + t->curs->ch, str, slen) == 0)
+            return;
+    } while (t->curs->ch != init_ch || t->curs->ln != init_ln);
 }
 
 char*

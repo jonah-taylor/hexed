@@ -1,17 +1,18 @@
 FEATURES
 
-Add first travel with f key f followed by h/j/k/l
+Have c do the same thing as d except it cuts, change x to delete key
 
 Add tile selection with G key followed by the tile idx (add idx to bottom of tile)
 
 Saving the buffer to the file
 
 
-
-
 BUGS
 
-f infinite loop
+
+LIMITATIONS
+
+copy and paste only works on sway
 
 
 SUPER FUTURE

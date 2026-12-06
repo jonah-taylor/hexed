@@ -12,6 +12,7 @@ struct App {
     int refr_bufs;
     int fd;
     int port;
+    char *search_str;
 
     CmdGen *cg;
     Frame *frame;
