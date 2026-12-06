@@ -137,6 +137,15 @@ typeChar(Tile *t, char ch)
 }
 
 void
+clearLn(Tile *t)
+{
+    mvFullRight(t);
+    while (t->curs->ch != 0) {
+        typeBksp(t);
+    }
+}
+
+void
 rmLn(Tile *t)
 {
     LLCh *lns;
@@ -712,41 +721,41 @@ gotoNextEqlStr(Tile *t, char *str)
 char*
 strFromHL(Tile *t, Mode m)
 {
-    int ln_i, ch_i, ch_end;
+    int ln_i, ch_i, prev_ln;
     LLCh *lns;
-    LCh *lch;
+    LCh *strmkr;
     char* ret_str;
     Cursor scurs;
 
-    lch = initLCh();
+    strmkr = initLCh();
     lns = t->buf->lns;
     scurs = *t->curs;
 
-    if (m == CHHIGHLIGHT) {
-        swapCursToTop(t->curs);
-        for (ln_i = t->curs->ln; ln_i <= t->curs->vln; ln_i++) {
-            ch_i = (ln_i == t->curs->ln) ? t->curs->ch : 0;
-            ch_end = (ln_i == t->curs->vln) ? t->curs->vch : lns->items[ln_i]->len;
-            for (; ch_i < ch_end; ch_i++)
-                lchPush(lch, lns->items[ln_i]->items[ch_i]);
+    prev_ln = -1;
+
+    if (m == CHHIGHLIGHT || m == LNHIGHLIGHT) {
+        for (ln_i = 0; ln_i < lns->len; ln_i++) {
+            for (ch_i = 0; ch_i < lns->items[ln_i]->len; ch_i++) {
+                if ((m == CHHIGHLIGHT && isChHilit(t, &ln_i, &ch_i))
+                        || (m == LNHIGHLIGHT && isLnHilit(t, &ln_i))) {
+                    lchPush(strmkr, lns->items[ln_i]->items[ch_i]);
+                }
+            }
+            if (ln_i > prev_ln && isLnHilit(t, &ln_i)) {
+                lchPush(strmkr, '\n');
+                prev_ln = ln_i;
+            }
         }
-    } else if (m == LNHIGHLIGHT) {
-        swapCursToTop(t->curs);
-        for (ln_i = t->curs->ln; ln_i <= t->curs->vln; ln_i++) {
-            for (ch_i = 0; ch_i < lns->items[ln_i]->len; ch_i++)
-                lchPush(lch, lns->items[ln_i]->items[ch_i]);
-            lchPush(lch, '\n');
-        }
-        lchPop(lch);
+        lchPop(strmkr); // remove last '\n'
     } else {
         if (t->curs->ch != lns->items[t->curs->ln]->len)
-            lchPush(lch, lns->items[t->curs->ln]->items[t->curs->ch]);
+            lchPush(strmkr, lns->items[t->curs->ln]->items[t->curs->ch]);
     }
-    lchPush(lch, '\0');
+    lchPush(strmkr, '\0');
     *t->curs = scurs;
 
-    ret_str = lch->items;
-    free(lch);
+    ret_str = strmkr->items;
+    free(strmkr);
 
     return ret_str;
 }

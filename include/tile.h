@@ -35,6 +35,7 @@ void updateCurs(Tile *t);
 void typeChar(Tile *t, char ch);
 int typeEnter(Tile *t);
 
+void clearLn(Tile *t);
 void rmLn(Tile *t);
 void rmLnBeforeCurs(Tile *t);
 void rmLnAfterCurs(Tile *t);

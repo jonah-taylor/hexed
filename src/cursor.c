@@ -24,7 +24,6 @@ swapCursToBot(Cursor *curs)
     if (will_swap) {
         SWAP(curs->vln, curs->ln);
         SWAP(curs->vch, curs->ch);
-        curs->ch++;
     }
 }
 

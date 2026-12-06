@@ -215,18 +215,14 @@ tryCmd(App *app, Cmd *c)
         return USED;
 
     case 'c':
-        if (app->mode == CHHIGHLIGHT) {
+        if (app->mode == CHHIGHLIGHT || app->mode == LNHIGHLIGHT) {
+            str = strFromHL(tile, app->mode);
+            writeToClipboard(str);
+            free(str);
             tryCmd(app, &(Cmd){.keys = "d", .klen = 1, .num = 0});
-            app->mode = TYPING;
-            setCursBar();
             return USED;
         }
-        if (app->mode == LNHIGHLIGHT) {
-            tryCmd(app, &(Cmd){.keys = "d", .klen = 1, .num = 0});
-            app->mode = TYPING;
-            setCursBar();
-            return USED;
-        }
+
         if (c->klen == 1) return INCOMPLETE;
         key = c->keys[1];
         switch (key) {
@@ -348,8 +344,11 @@ tryCmd(App *app, Cmd *c)
         str = xmalloc(cap);
         n = readClipboardInto(&str, cap);
         app->mode = TYPING;
-        for (idx = 0; idx < n; idx++)
+        for (idx = 0; idx < n; idx++) {
             tryCmd(app, &(Cmd){.keys = {str[idx]}, .klen = 1, .num = 0});
+            if (str[idx] == '\n') while (tile->curs->ch != 0)
+                typeBksp(tile);
+        }
         free(str);
         app->mode = EDITING;
         return USED;
@@ -445,7 +444,8 @@ tryCmd(App *app, Cmd *c)
         str = strFromHL(tile, app->mode);
         writeToClipboard(str);
         free(str);
-        app->mode = EDITING; setCursBlock();
+        app->mode = EDITING;
+        setCursBlock();
         return USED;
 
     case ' ': app->mode = TYPING; setCursBar();
