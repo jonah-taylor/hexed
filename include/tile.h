@@ -1,5 +1,7 @@
 #pragma once
 
+#include <stdbool.h>
+
 #include "buf.h"
 #include "cursor.h"
 
@@ -77,8 +79,8 @@ void mvToFirstKeyRight(Tile *t, char ch);
 int isChHilit(Tile *t, int *ln, int *ch);
 int isLnHilit(Tile *t, int *ln);
 
-void gotoPrevEqlStr(Tile *t, char *str);
-void gotoNextEqlStr(Tile *t, char *str);
+bool gotoPrevStr(Tile *t, char *str);
+bool gotoNextStr(Tile *t, char *str);
 
 char *strFromHL(Tile *t, Mode m);
 

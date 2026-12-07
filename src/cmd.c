@@ -47,7 +47,6 @@ getchForCmd(CmdGen *cg, int is_typing_mode)
         c->klen += read(STDIN_FILENO, &c->keys[c->klen], sizeof(c->keys) - c->klen);
         if (c->klen == 1)
             *c = (Cmd){0};
-
         return;
     }
 

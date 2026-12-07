@@ -6,10 +6,13 @@
 
 #include "assert.h"
 
-#define RESZCOL 9 // red
-#define SPACECOL 247 // light gray
-#define HLBGCOL 253 // lighter gray
-#define HLFGCOL 0 // white
+#define RED 9
+#define LTGRAY 247
+#define LTRGRAY 253
+#define PURPLE 5
+#define GREEN 2
+#define BLACK 0
+#define WHITE 7
 
 static bool cellsEql(const Cell* a, const Cell* b);
 static void clearCurrFrame(Frame *frame);
@@ -17,9 +20,9 @@ static void clearCurrFrame(Frame *frame);
 // for drawing tiles onto a frame
 static void drawTileOnFrame(Frame *f, Tile *t, Mode m, char *cmd_str);
 inline static void setTileCell(Frame *f, Rect *r, int *y, int *x, Cell c);
-static void drawNumOnFrame(Frame *f, Tile *t, int fg, int y, int x, int n);
-static void drawLnOnFrame(Frame *f, Tile *t, Mode mode, int y, int x, int ln_i);
-static void drawBufNameOnFrame(Frame *f, Tile *t, int y, int x);
+static void drawNumOnFrame(Frame *f, Tile *t, int fg, int bg, int y, int x, int n);
+static void drawLnOnFrame(Frame *f, Tile *t, Mode m, int bg, int y, int x, int ln_i);
+static void drawBufNameOnFrame(Frame *f, Tile *t, int fg, int y, int x);
 static void drawStrOnFrame(Frame *f, char *str, Tile *t, int y, int x);
 static int calcLnWraps(int x1, int x2, int *ln_len, int *xpadn);
 
@@ -178,7 +181,7 @@ drawAllTilesOnFrame(Frame *frame, Tiler *tiler, Mode mode, char *cmd_str)
 static void
 drawTileOnFrame(Frame *f, Tile *t, Mode m, char *cs)
 {
-    int ln_i, num_fg, x, y;
+    int ln_i, oth_num_fg, x, y;
     int xpadn;
     Rect r;
     LLCh *lns;
@@ -186,15 +189,16 @@ drawTileOnFrame(Frame *f, Tile *t, Mode m, char *cs)
     lns = t->buf->lns;
     r = fixedFromPercRect(*t->rect);
     xpadn = snprintf(0, 0, "%d", lns->len);
-    num_fg = (m == RESIZING) ? RESZCOL : 0;
+    oth_num_fg = (m == RESIZING) ? RED : LTGRAY;
+    oth_num_fg = (m == CHHIGHLIGHT || m == LNHIGHLIGHT) ? PURPLE : oth_num_fg;
 
     // draw line at cursor
     y = (r.y2 - r.y1) / 2;
     ln_i = t->curs->ln;
     x = snprintf(0, 0, "%d", ln_i + 1);
-    drawNumOnFrame(f, t, num_fg, y, x, (ln_i + 1));
+    drawNumOnFrame(f, t, BLACK, LTRGRAY, y, x, (ln_i + 1));
     x = xpadn + 2;
-    drawLnOnFrame(f, t, m, y, x, ln_i);
+    drawLnOnFrame(f, t, m, LTRGRAY, y, x, ln_i);
 
     // draw lines under cursor
     y = (r.y2 - r.y1) / 2;
@@ -202,14 +206,14 @@ drawTileOnFrame(Frame *f, Tile *t, Mode m, char *cs)
         y += calcLnWraps(r.x1, r.x2, &lns->items[ln_i - 1]->len, &xpadn);
         if (y >= (r.y2 - r.y1) - 1) break;
         x = xpadn;
-        drawNumOnFrame(f, t, num_fg, y, x, (ln_i - t->curs->ln));
+        drawNumOnFrame(f, t, oth_num_fg, 0, y, x, (ln_i - t->curs->ln));
         x = xpadn + 2;
-        drawLnOnFrame(f, t, m, y, x, ln_i);
+        drawLnOnFrame(f, t, m, BLACK, y, x, ln_i);
     }
     // ~ filler
     y++;
     for (x = 0; y < (r.y2 - r.y1) - 1; y++)
-        setTileCell(f, &r, &y, &x, (Cell){.str = "~", .fg = SPACECOL});
+        setTileCell(f, &r, &y, &x, (Cell){.str = "~", .fg = LTGRAY});
 
     // draw lines above cursor
     y = (r.y2 - r.y1) / 2;
@@ -217,19 +221,19 @@ drawTileOnFrame(Frame *f, Tile *t, Mode m, char *cs)
         y -= calcLnWraps(r.x1, r.x2, &lns->items[ln_i]->len, &xpadn);
         if (y < 0) break;
         x = xpadn;
-        drawNumOnFrame(f, t, num_fg, y, x, (t->curs->ln - ln_i));
+        drawNumOnFrame(f, t, oth_num_fg, 0, y, x, (t->curs->ln - ln_i));
         x = xpadn + 2;
-        drawLnOnFrame(f, t, m, y, x, ln_i);
+        drawLnOnFrame(f, t, m, BLACK, y, x, ln_i);
     }
 
     // ~ filler
     y--;
     for (x = 0; y >= 0; y--)
-        setTileCell(f, &r, &y, &x, (Cell){.str = "~", .fg = SPACECOL});
+        setTileCell(f, &r, &y, &x, (Cell){.str = "~", .fg = LTGRAY});
 
     y = (r.y2 - r.y1) - 1;
     x = (r.x2 - r.x1) - strlen(t->buf->name) - 1;
-    drawBufNameOnFrame(f, t, y, x);
+    drawBufNameOnFrame(f, t, LTGRAY, y, x);
 
     y = (r.y2 - r.y1) - 1;
     x = 0;
@@ -247,7 +251,7 @@ setTileCell(Frame *f, Rect *r, int *y, int *x, Cell c)
 }
 
 static void
-drawLnOnFrame(Frame *f, Tile *t, Mode m, int y, int x, int ln_i)
+drawLnOnFrame(Frame *f, Tile *t, Mode m, int dbg, int y, int x, int ln_i)
 {
     int ch_i, xpadn, fg, bg;
     Rect r;
@@ -263,24 +267,24 @@ drawLnOnFrame(Frame *f, Tile *t, Mode m, int y, int x, int ln_i)
     // draw each line char
     for (ch_i = 0; ch_i < lns->items[ln_i]->len; ch_i++) {
         fg = 0;
-        bg = 0;
+        bg = dbg;
         if ((m == CHHIGHLIGHT && isChHilit(t, &ln_i, &ch_i))
                 || (m == LNHIGHLIGHT && isLnHilit(t, &ln_i))) {
-            fg = HLFGCOL;
-            bg = HLBGCOL;
+            fg = WHITE;
+            bg = LTGRAY;
         }
         ch = lns->items[ln_i]->items[ch_i];
         if (ch == ' ')
             if (ch_i % 4 == 0
                     && ch_i + 3 < lns->items[ln_i]->len
                     && strncmp(lns->items[ln_i]->items + ch_i, "    ", 4) == 0)
-                setTileCell(f, &r, &y, &x, 
+                setTileCell(f, &r, &y, &x,
                         (Cell){.str = {(char)0xE2, (char)0x94, (char)0x82, 0},
-                        .fg = SPACECOL, .bg = bg});
+                        .fg = ((fg == WHITE) ? WHITE : LTGRAY), .bg = bg});
             else
-                setTileCell(f, &r, &y, &x, 
+                setTileCell(f, &r, &y, &x,
                         (Cell){.str = {(char)0xC2, (char)0xB7, 0, 0},
-                        .fg = SPACECOL, .bg = bg});
+                        .fg = ((fg == WHITE) ? WHITE : LTGRAY), .bg = bg});
         else
             setTileCell(f, &r, &y, &x, (Cell){.str = {ch, '\0'}, .fg = fg, .bg = bg});
 
@@ -295,7 +299,7 @@ drawLnOnFrame(Frame *f, Tile *t, Mode m, int y, int x, int ln_i)
 }
 
 static void
-drawNumOnFrame(Frame *f, Tile *t, int fg, int y, int x, int num)
+drawNumOnFrame(Frame *f, Tile *t, int fg, int bg, int y, int x, int num)
 {
     Rect r;
     char ch;
@@ -308,6 +312,7 @@ drawNumOnFrame(Frame *f, Tile *t, int fg, int y, int x, int num)
             (Cell){
                 .str = {ch,'\0'},
                 .fg = fg,
+                .bg = bg,
             });
         num /= 10;
         x--;
@@ -315,7 +320,7 @@ drawNumOnFrame(Frame *f, Tile *t, int fg, int y, int x, int num)
 }
 
 static void
-drawBufNameOnFrame(Frame *f, Tile *t, int y, int x)
+drawBufNameOnFrame(Frame *f, Tile *t, int fg, int y, int x)
 {
     char ch, *str;
     int ch_i;
@@ -323,11 +328,10 @@ drawBufNameOnFrame(Frame *f, Tile *t, int y, int x)
 
     r = fixedFromPercRect(*t->rect);
 
-    // draw tile name
     str = t->buf->name;
     for (ch_i = 0; ch_i < (int)strlen(str); ch_i++) {
         ch = str[ch_i];
-        setTileCell(f, &r, &y, &x, (Cell){.str = {ch, '\0'}});
+        setTileCell(f, &r, &y, &x, (Cell){.str = {ch, '\0'}, .fg = fg});
         x++;
     }
 }

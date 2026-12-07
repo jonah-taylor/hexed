@@ -24,3 +24,6 @@ void swapCursDir(Tiler *tiler, Dir);
 void rmSel(Tiler *tiler);
 void reszSel(Tiler *tiler, Dir dir, int is_growing);
 void rotTilesCW(Tiler *tiler);
+
+void gotoPrevStrInBufs(Tiler *t, char *str);
+void gotoNextStrInBufs(Tiler *t, char *str);

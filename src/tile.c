@@ -645,13 +645,14 @@ isLnHilit(Tile *t, int *ln)
     return *ln >= loln && *ln <= hiln;
 }
 
-void
-gotoPrevEqlStr(Tile *t, char *str)
+bool
+gotoPrevStr(Tile *t, char *str)
 {
     LLCh *lns;
     LCh *ln;
     int init_ch, init_ln;
     int slen;
+    bool wrapped = false;
 
     lns = t->buf->lns;
     init_ch = t->curs->ch;
@@ -659,14 +660,15 @@ gotoPrevEqlStr(Tile *t, char *str)
     slen = strlen(str);
 
     if (slen == 0)
-        return;
+        return true;
 
     do {
         // next pos
         if (t->curs->ch == 0) {
-            if (t->curs->ln == 0)
+            if (t->curs->ln == 0) {
                 t->curs->ln = lns->len - 1;
-            else
+                wrapped = true;
+            } else
                 mvUp(t);
             mvFullRight(t);
         } else {
@@ -677,17 +679,20 @@ gotoPrevEqlStr(Tile *t, char *str)
         ln = lns->items[t->curs->ln];
         if (ln->len - t->curs->ch >= slen
                 && strncmp(ln->items + t->curs->ch, str, slen) == 0)
-            return;
+            return wrapped;
     } while (t->curs->ch != init_ch || t->curs->ln != init_ln);
+
+    return wrapped;
 }
 
-void
-gotoNextEqlStr(Tile *t, char *str)
+bool
+gotoNextStr(Tile *t, char *str)
 {
     LLCh *lns;
     LCh *ln;
     int init_ch, init_ln;
     int slen;
+    bool wrapped = false;
 
     lns = t->buf->lns;
     init_ch = t->curs->ch;
@@ -695,15 +700,16 @@ gotoNextEqlStr(Tile *t, char *str)
     slen = strlen(str);
 
     if (slen == 0)
-        return;
+        return true;
 
     do {
         // next pos
         ln = t->buf->lns->items[t->curs->ln];
         if (t->curs->ch >= ln->len - 1) {
-            if (t->curs->ln == lns->len - 1)
+            if (t->curs->ln == lns->len - 1) {
+                wrapped = true;
                 t->curs->ln = 0;
-            else
+            } else
                 mvDown(t);
             t->curs->ch = 0;
         } else {
@@ -713,9 +719,12 @@ gotoNextEqlStr(Tile *t, char *str)
         // test eql
         ln = t->buf->lns->items[t->curs->ln];
         if (ln->len - t->curs->ch >= slen
-                && strncmp(ln->items + t->curs->ch, str, slen) == 0)
-            return;
+                && strncmp(ln->items + t->curs->ch, str, slen) == 0) {
+            return wrapped;
+        }
     } while (t->curs->ch != init_ch || t->curs->ln != init_ln);
+
+    return wrapped;
 }
 
 char*

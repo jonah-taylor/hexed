@@ -84,7 +84,6 @@ main(int argc, char *argv[])
     clearScreen();
 
     for (;;) {
-
         flushServer(app);
 
         if (app->refr_bufs) {
@@ -295,6 +294,10 @@ tryCmd(App *app, Cmd *c)
             default: shiftKeysLeft(app->cg, c->klen - 1); return RERUN;
         }
 
+    case 'F':
+        clearPrevFrame(app->frame);
+        return USED;
+
     case 'g':
         if (c->num <= 0)
             tile->curs->ln = 0;
@@ -449,22 +452,108 @@ tryCmd(App *app, Cmd *c)
         return USED;
 
     case ' ': app->mode = TYPING; setCursBar();
-            pushUndo(tile->buf, tile->curs, 1); return USED;
+        pushUndo(tile->buf, tile->curs, 1); return USED;
 
     case '/':
-        while (c->keys[c->klen - 1] != '\n'
-                && c->keys[c->klen - 1] != '\r') {
+        app->search_all = false;
+        while (c->keys[c->klen - 1] != '\n') {
+            if (c->keys[c->klen - 1] == '\x08'
+                    || c->keys[c->klen - 1] == '\x7f') { // backspace
+                c->klen -= 2;
+                c->keys[c->klen] = '\0';
+                if (c->klen == 1) {
+                    c->klen = 0;
+                    c->keys[0] = '\0';
+                }
+            }
             return INCOMPLETE;
         }
+
+        saveCursToBkCv(tile);
         c->keys[c->klen - 1] = '\0';
         free(app->search_str);
         app->search_str = xstrdup(c->keys + 1);
         c->keys[c->klen - 1] = '\n';
-        gotoNextEqlStr(tile, app->search_str); return USED;
+        tryCmd(app, &(Cmd){.keys = {'.'}, .klen = 1, .num = 0});
         return USED;
 
-    case ',': gotoPrevEqlStr(tile, app->search_str); return USED;
-    case '.': gotoNextEqlStr(tile, app->search_str); return USED;
+    case '?':
+        app->search_all = true;
+        while (c->keys[c->klen - 1] != '\n') {
+            if (c->keys[c->klen - 1] == '\x08'
+                    || c->keys[c->klen - 1] == '\x7f') { // backspace
+                c->klen -= 2;
+                c->keys[c->klen] = '\0';
+                if (c->klen == 1) {
+                    c->klen = 0;
+                    c->keys[0] = '\0';
+                }
+            }
+            return INCOMPLETE;
+        }
+
+        saveCursToBkCv(tile);
+        c->keys[c->klen - 1] = '\0';
+        free(app->search_str);
+        app->search_str = xstrdup(c->keys + 1);
+        c->keys[c->klen - 1] = '\n';
+        tryCmd(app, &(Cmd){.keys = {'.'}, .klen = 1, .num = 0});
+        return USED;
+
+    case ',':
+        if (app->search_all) {
+            for (idx = 0; idx < app->lbufs->len; idx++)
+                if (app->lbufs->items[idx] == tile->buf)
+                    break;
+            n = idx;
+
+            save_curs = *tile->curs;
+            do {
+                if (gotoPrevStr(tile, app->search_str)) {
+                    idx -= 1;
+                    tile->buf = app->lbufs->items[(idx + app->lbufs->len) % app->lbufs->len];
+                    tile->curs->ln = tile->buf->lns->len - 1;
+                    mvFullRight(tile);
+                } else {
+                    break;
+                }
+            } while (idx != n - app->lbufs->len);
+
+            if (idx == n - app->lbufs->len)
+                *tile->curs = save_curs;
+
+        } else {
+            gotoPrevStr(tile, app->search_str); return USED;
+        }
+        return USED;
+
+    case '.':
+        if (app->search_all) {
+            for (idx = 0; idx < app->lbufs->len; idx++) {
+                if (app->lbufs->items[idx] == tile->buf)
+                    break;
+            }
+            n = idx;
+
+            save_curs = *tile->curs;
+            do {
+                if (gotoNextStr(tile, app->search_str)) {
+                    idx += 1;
+                    tile->curs->ln = 0;
+                    tile->curs->ch = 0;
+                    tile->buf = app->lbufs->items[(idx + app->lbufs->len) % app->lbufs->len];
+                } else {
+                    break;
+                }
+            } while (idx != n + app->lbufs->len);
+
+            if (idx == n + app->lbufs->len)
+                *tile->curs = save_curs;
+
+        } else {
+            gotoNextStr(tile, app->search_str); return USED;
+        }
+        return USED;
 
     case '<':
         if (app->mode == LNHIGHLIGHT || app->mode == CHHIGHLIGHT) {

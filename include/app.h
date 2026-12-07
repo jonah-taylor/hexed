@@ -1,5 +1,7 @@
 #pragma once
 
+#include <stdbool.h>
+
 #include "cmd.h"
 #include "frame.h"
 #include "tiler.h"
@@ -12,6 +14,7 @@ struct App {
     int refr_bufs;
     int fd;
     int port;
+    bool search_all;
     char *search_str;
 
     CmdGen *cg;
