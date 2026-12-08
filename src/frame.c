@@ -11,6 +11,8 @@
 #define LTRGRAY 253
 #define PURPLE 5
 #define GREEN 2
+#define CYAN 6
+#define BLUE 4
 #define BLACK 0
 #define WHITE 7
 
@@ -269,9 +271,9 @@ drawLnOnFrame(Frame *f, Tile *t, Mode m, int dbg, int y, int x, int ln_i)
         fg = 0;
         bg = dbg;
         if ((m == CHHIGHLIGHT && isChHilit(t, &ln_i, &ch_i))
-                || (m == LNHIGHLIGHT && isLnHilit(t, &ln_i))) {
+                || (m == LNHIGHLIGHT && isLnHilit(t, ln_i))) {
             fg = WHITE;
-            bg = LTGRAY;
+            bg = BLUE;
         }
         ch = lns->items[ln_i]->items[ch_i];
         if (ch == ' ')
@@ -295,6 +297,15 @@ drawLnOnFrame(Frame *f, Tile *t, Mode m, int dbg, int y, int x, int ln_i)
             x = xpadn;
             y++;
         }
+    }
+    if ((m == CHHIGHLIGHT && isChHilit(t, &ln_i, &ch_i))
+            || (m == LNHIGHLIGHT
+                && isLnHilit(t, ln_i)
+                && ln_i + 1 < lns->len
+                && isLnHilit(t, ln_i + 1))) {
+        setTileCell(f, &r, &y, &x,
+                (Cell){.str = {(char)0xE2, (char)0x86, (char)0xB5, 0},
+                .fg = WHITE, .bg = BLUE});
     }
 }
 

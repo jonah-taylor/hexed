@@ -5,7 +5,7 @@ Add tile selection with G key followed by the tile idx (add idx to bottom of til
 Saving the buffer to the file
 
 
-BUGS
+KNOWN BUGS
 
 
 LIMITATIONS
@@ -15,7 +15,7 @@ copy and paste only works on sway
 I'd like this to compile with c99
 
 
-SUPER FUTURE
+BOOTSTRAP
 
 Shell Tile
 

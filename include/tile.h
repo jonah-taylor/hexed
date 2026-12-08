@@ -74,7 +74,7 @@ void unindentLnFront(Tile *t);
 void indentLnFront(Tile *t);
 
 int isChHilit(Tile *t, int *ln, int *ch);
-int isLnHilit(Tile *t, int *ln);
+int isLnHilit(Tile *t, int ln);
 
 char *strFromHL(Tile *t, Mode m);
 

@@ -648,7 +648,7 @@ isChHilit(Tile *t, int *ln, int *ch)
 }
 
 int
-isLnHilit(Tile *t, int *ln)
+isLnHilit(Tile *t, int ln)
 {
     int loln, hiln;
     Cursor *curs = t->curs;
@@ -661,7 +661,7 @@ isLnHilit(Tile *t, int *ln)
     else
         hiln = curs->vln;
 
-    return *ln >= loln && *ln <= hiln;
+    return ln >= loln && ln <= hiln;
 }
 
 bool
@@ -765,11 +765,11 @@ strFromHL(Tile *t, Mode m)
         for (ln_i = 0; ln_i < lns->len; ln_i++) {
             for (ch_i = 0; ch_i < lns->items[ln_i]->len; ch_i++) {
                 if ((m == CHHIGHLIGHT && isChHilit(t, &ln_i, &ch_i))
-                        || (m == LNHIGHLIGHT && isLnHilit(t, &ln_i))) {
+                        || (m == LNHIGHLIGHT && isLnHilit(t, ln_i))) {
                     lchPush(strmkr, lns->items[ln_i]->items[ch_i]);
                 }
             }
-            if (ln_i > prev_ln && isLnHilit(t, &ln_i)) {
+            if (ln_i > prev_ln && isLnHilit(t, ln_i)) {
                 lchPush(strmkr, '\n');
                 prev_ln = ln_i;
             }
@@ -788,17 +788,19 @@ strFromHL(Tile *t, Mode m)
     return ret_str;
 }
 
-
 void
 rmLnIfSpaces(Tile *t)
 {
-    int i;
+    int i, sv_ideal_ch;
     LCh *ln;
+
+    sv_ideal_ch = t->curs->ideal_ch;
     ln = t->buf->lns->items[t->curs->ln];
 
     for (i = 0; i < ln->len && ln->items[i] == ' '; i++) {}
 
     if (i == ln->len)
         rmLnContents(t);
+    t->curs->ideal_ch = sv_ideal_ch;
 }
 
