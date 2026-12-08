@@ -12,6 +12,7 @@ CmdGen
 {
     CmdGen *cg;
     cg = xcalloc(sizeof(CmdGen));
+    cg->raw_input = false;
     return cg;
 }
 
@@ -22,7 +23,7 @@ freeCmdGen(CmdGen *cg)
 }
 
 void
-getchForCmd(CmdGen *cg, int is_typing_mode)
+getchForCmd(CmdGen *cg, bool is_typing_mode)
 {
     char key;
     Cmd *c;
@@ -31,7 +32,11 @@ getchForCmd(CmdGen *cg, int is_typing_mode)
     c = &cg->curr;
 
     // handle number
-    if (!is_typing_mode && key >= '0' && key <= '9' && c->num < NUM_CAP) {
+    if (!is_typing_mode
+            && !cg->raw_input
+            && key >= '0'
+            && key <= '9'
+            && c->num < NUM_CAP) {
         c->num *= 10;
         c->num += (key - '0');
         if (c->num >= NUM_CAP)
@@ -71,4 +76,5 @@ usedCmd(CmdGen *cg)
     if (cg->curr.num > 0)
         cg->prev = cg->curr;
     cg->curr = (Cmd){0};
+    cg->raw_input = false;
 }

@@ -14,6 +14,7 @@ struct App {
     int refr_bufs;
     int fd;
     int port;
+    bool raw_cmd;
     bool search_all;
     char *search_str;
 

@@ -1,19 +1,11 @@
 FEATURES
 
-pressing enter on a line with only spaces should clear that line
-
-i and o should capture symbols
-
-Have c do the same thing as d except it cuts, change x to delete key
-
 Add tile selection with G key followed by the tile idx (add idx to bottom of tile)
 
 Saving the buffer to the file
 
 
 BUGS
-
-Some commands should actually use numbers like s, f, /, and ?
 
 
 LIMITATIONS

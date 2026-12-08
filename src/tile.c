@@ -137,7 +137,7 @@ typeChar(Tile *t, char ch)
 }
 
 void
-clearLn(Tile *t)
+rmLnContents(Tile *t)
 {
     mvFullRight(t);
     while (t->curs->ch != 0) {
@@ -164,7 +164,7 @@ rmLn(Tile *t)
     llchRm(lns, t->curs->ln);
 
     t->curs->ch = t->curs->ideal_ch;
-    roundCursInBounds(t);
+    mvCursInBounds(t);
 }
 
 void
@@ -229,6 +229,9 @@ typeEnter(Tile *t)
     for (i = 0; i < ln->len && ln->items[i] == ' '; i++)
         lchIns(nln, 0, ' ');
 
+    if (i == ln->len)
+        rmLnContents(t);
+
     t->curs->ln++;
     t->curs->ch = i;
 
@@ -276,7 +279,37 @@ typeBksp(Tile *t)
     t->curs->ch--;
 }
 
-void rmLnNL(Tile *t)
+void rmAppendAbove(Tile *t)
+{
+    LLCh *lns;
+    LCh *pln, *ln;
+    int sv_ch, i;
+
+    lns = t->buf->lns;
+    if (lns->len == 1) return;
+
+
+    mvUp(t);
+    mvDown(t);
+    ln = lns->items[t->curs->ln];
+    sv_ch = t->curs->ch;
+    mvUp(t);
+    pln = lns->items[t->curs->ln];
+
+    // add contents from prev to curr ln
+    mvFullLeft(t);
+    if (t->curs->ch != pln->len)
+        lchPush(ln, ' ');
+    for (i = t->curs->ch; i < pln->len; i++)
+        lchPush(ln, pln->items[i]);
+
+    rmLn(t);
+
+    t->curs->ch = sv_ch;
+    t->curs->ideal_ch = t->curs->ch;
+}
+
+void rmAppendBelow(Tile *t)
 {
     LLCh *lns;
     LCh *ln;
@@ -298,7 +331,7 @@ void rmLnNL(Tile *t)
         typeChar(t, ' ');
 
     t->curs->ch = sv_ch;
-    t->curs->ch = t->curs->ideal_ch;
+    t->curs->ideal_ch = t->curs->ch;
 }
 
 void
@@ -387,7 +420,7 @@ void
 mvLeft(Tile *t)
 {
     t->curs->ch--;
-    roundCursInBounds(t);
+    mvCursInBounds(t);
     t->curs->ideal_ch = t->curs->ch;
 }
 
@@ -396,7 +429,7 @@ mvDown(Tile *t)
 {
     t->curs->ln++;
     t->curs->ch = t->curs->ideal_ch;
-    roundCursInBounds(t);
+    mvCursInBounds(t);
 }
 
 void
@@ -404,19 +437,19 @@ mvUp(Tile *t)
 {
     t->curs->ln--;
     t->curs->ch = t->curs->ideal_ch;
-    roundCursInBounds(t);
+    mvCursInBounds(t);
 }
 
 void
 mvRight(Tile *t)
 {
     t->curs->ch++;
-    roundCursInBounds(t);
+    mvCursInBounds(t);
     t->curs->ideal_ch = t->curs->ch;
 }
 
 void
-jmpDown(Tile *t, int x)
+mvDownX(Tile *t, int x)
 {
     int i;
     for (i = 0; i < x; i++)
@@ -424,7 +457,7 @@ jmpDown(Tile *t, int x)
 }
 
 void
-jmpUp(Tile *t, int x)
+mvUpX(Tile *t, int x)
 {
     int i;
     for (i = 0; i < x; i++)
@@ -435,38 +468,24 @@ void
 newLnBelow(Tile *t)
 {
     LLCh *lns;
-    LCh *ln, *nln;
-    int i;
 
     lns = t->buf->lns;
 
     llchIns(lns, t->curs->ln + 1, initLCh());
-    ln = lns->items[t->curs->ln];
-    nln = lns->items[t->curs->ln + 1];
 
-    for (i = 0; i < ln->len && ln->items[i] == ' '; i++)
-        lchPush(nln, ' ');
-
-    t->curs->ln++;
-    t->curs->ch = i;
+    t->curs->ln += 1;
+    t->curs->ch = 0;
 }
 
 void
 newLnAbove(Tile *t)
 {
     LLCh *lns;
-    LCh *ln, *nln;
-    int i;
 
     lns = t->buf->lns;
     llchIns(lns, t->curs->ln, initLCh());
-    ln = lns->items[t->curs->ln + 1];
-    nln = lns->items[t->curs->ln];
 
-    for (i = 0; i < ln->len && ln->items[i] == ' '; i++)
-        lchPush(nln, ' ');
-
-    t->curs->ch = i;
+    t->curs->ch = 0;
 }
 
 void
@@ -563,7 +582,7 @@ rmNextCh(Tile *t)
 }
 
 void
-roundCursInBounds(Tile *t)
+mvCursInBounds(Tile *t)
 {
     LLCh *lns;
     lns = t->buf->lns;
@@ -646,7 +665,7 @@ isLnHilit(Tile *t, int *ln)
 }
 
 bool
-gotoPrevStr(Tile *t, char *str)
+mvToPrevStr(Tile *t, char *str)
 {
     LLCh *lns;
     LCh *ln;
@@ -686,7 +705,7 @@ gotoPrevStr(Tile *t, char *str)
 }
 
 bool
-gotoNextStr(Tile *t, char *str)
+mvToNextStr(Tile *t, char *str)
 {
     LLCh *lns;
     LCh *ln;
@@ -768,3 +787,18 @@ strFromHL(Tile *t, Mode m)
 
     return ret_str;
 }
+
+
+void
+rmLnIfSpaces(Tile *t)
+{
+    int i;
+    LCh *ln;
+    ln = t->buf->lns->items[t->curs->ln];
+
+    for (i = 0; i < ln->len && ln->items[i] == ' '; i++) {}
+
+    if (i == ln->len)
+        rmLnContents(t);
+}
+

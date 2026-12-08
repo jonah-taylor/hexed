@@ -66,11 +66,11 @@ getSel(Tiler *tiler)
 }
 
 void
-roundAllCursInBounds(Tiler *tiler)
+mvAllCursInBounds(Tiler *tiler)
 {
     int i;
     for (i = 0; i < tiler->ts_len; i++) {
-        roundCursInBounds(tiler->tiles[i]);
+        mvCursInBounds(tiler->tiles[i]);
     }
 }
 

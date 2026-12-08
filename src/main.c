@@ -99,7 +99,7 @@ main(int argc, char *argv[])
             snprintf(cmd_str, sizeof(cmd_str), "%d%s",
                     app->cg->curr.num, app->cg->curr.keys);
 
-        roundAllCursInBounds(app->tiler);
+        mvAllCursInBounds(app->tiler);
         drawAllTilesOnFrame(app->frame, app->tiler, app->mode, cmd_str);
         drawFrame(app->frame);
         updateCurs(getSel(app->tiler));
@@ -111,10 +111,15 @@ main(int argc, char *argv[])
             if (cmdstat == USED) {
                 for (i = 1; i < app->cg->curr.num; i++)
                     cmdstat = tryCmd(app, &app->cg->curr);
-                usedCmd(app->cg);
 
-                if (app->mode == EDITING)
-                    pushUndo(getSel(app->tiler)->buf, getSel(app->tiler)->curs, 1);
+                if (app->mode == EDITING && app->cg->curr.num > 0)
+                    pushUndo(
+                        getSel(app->tiler)->buf,
+                        getSel(app->tiler)->curs,
+                        1
+                    );
+
+                usedCmd(app->cg);
 
             } else if (cmdstat == QUIT)
                 goto cleanup;
@@ -224,28 +229,56 @@ tryCmd(App *app, Cmd *c)
 
         if (c->klen == 1) return INCOMPLETE;
         key = c->keys[1];
+        save_curs = *tile->curs;
         switch (key) {
-        case 'c': rmLn(tile); app->mode = TYPING;
-                  setCursBar(); return USED;
-        case 'h': rmLnBeforeCurs(tile); app->mode = TYPING;
-                  setCursBar(); return USED;
-        case 'l': rmLnAfterCurs(tile); app->mode = TYPING;
-                  setCursBar(); return USED;
-        case 'j': rmLnBelow(tile); app->mode = TYPING;
-                  setCursBar(); return USED;
-        case 'k': rmLnAbove(tile); app->mode = TYPING;
-                  setCursBar(); return USED;
+
+        case 'c':
+            tryCmd(app, &(Cmd){.keys = "V", .klen = 1, .num = 0});
+            tryCmd(app, &(Cmd){.keys = "y", .klen = 1, .num = 0});
+            break;
+
+        case 'h':
+            tryCmd(app, &(Cmd){.keys = "v", .klen = 1, .num = 0});
+            tile->curs->ch = 0;
+            tryCmd(app, &(Cmd){.keys = "y", .klen = 1, .num = 0});
+            break;
+
+        case 'l':
+            tryCmd(app, &(Cmd){.keys = "v", .klen = 1, .num = 0});
+            tryCmd(app, &(Cmd){.keys = "O", .klen = 1, .num = 0});
+            tryCmd(app, &(Cmd){.keys = "y", .klen = 1, .num = 0});
+            break;
+
+        case 'j':
+            mvDown(tile);
+            tryCmd(app, &(Cmd){.keys = "V", .klen = 1, .num = 0});
+            tryCmd(app, &(Cmd){.keys = "y", .klen = 1, .num = 0});
+            break;
+
+        case 'k':
+            mvUp(tile);
+            tryCmd(app, &(Cmd){.keys = "V", .klen = 1, .num = 0});
+            tryCmd(app, &(Cmd){.keys = "y", .klen = 1, .num = 0});
+            break;
+
         case 'w':
             app->mode = CHHIGHLIGHT;
             tryCmd(app, &(Cmd){.keys = "w", .klen = 1, .num = 0});
-            tryCmd(app, &(Cmd){.keys = "c", .klen = 1, .num = 0});
-            return USED;
-        default: shiftKeysLeft(app->cg, c->klen - 1); return RERUN;
+            tryCmd(app, &(Cmd){.keys = "y", .klen = 1, .num = 0});
+            break;
         }
+
+        *tile->curs = save_curs;
+
+        if (c->keys[1] == 'c')
+            c->keys[1] = 'd';
+        c->keys[0] = 'd';
+        return RERUN;
 
     case 'C': rotTilesCW(app->tiler); return USED;
 
     case 'd':
+        if (c->num == 0) c->num = 1;
         if (app->mode == CHHIGHLIGHT) {
             swapCursToBot(tile->curs);
             while (tile->curs->ln > tile->curs->vln)
@@ -274,7 +307,8 @@ tryCmd(App *app, Cmd *c)
         case 'l': rmLnAfterCurs(tile); return USED;
         case 'j': rmLnBelow(tile); return USED;
         case 'k': rmLnAbove(tile); return USED;
-        case 'n': rmLnNL(tile); return USED;
+        case 'n': rmAppendBelow(tile); return USED;
+        case 'N': rmAppendAbove(tile); return USED;
         case 'w':
             app->mode = CHHIGHLIGHT;
             tryCmd(app, &(Cmd){.keys = "w", .klen = 1, .num = 0});
@@ -286,12 +320,14 @@ tryCmd(App *app, Cmd *c)
     case 'D': rmSel(app->tiler); return USED;
 
     case 'f':
+        app->cg->raw_input = true;
         if (c->klen < 3) return INCOMPLETE;
         if (c->num == 0) c->num = 1;
         switch (c->keys[2]) {
             case 'h': mvToFirstKeyLeft(tile, c->keys[1]); return USED;
             case 'l': mvToFirstKeyRight(tile, c->keys[1]); return USED;
-            default: shiftKeysLeft(app->cg, c->klen - 1); return RERUN;
+            default: shiftKeysLeft(app->cg, c->klen - 1);
+                app->cg->raw_input = false; return RERUN;
         }
 
     case 'F':
@@ -318,14 +354,25 @@ tryCmd(App *app, Cmd *c)
     case 'i': mvFastLeft(tile); return USED;
     case 'I': mvFullLeft(tile); return USED;
 
-    case 'j': (app->mode == RESIZING) ?
-            reszSel(app->tiler, DOWN, true) : mvDown(tile);
+    case 'j':
+        if (app->mode == RESIZING)
+            reszSel(app->tiler, DOWN, true);
+        else {
+            rmLnIfSpaces(tile);
+            mvDown(tile);
+        }
         return USED;
 
     case 'J': selTileInCursDir(app->tiler, DOWN); return USED;
 
-    case 'k': (app->mode == RESIZING) ?
-        reszSel(app->tiler, UP, true) : mvUp(tile); return USED;
+    case 'k':
+        if (app->mode == RESIZING)
+            reszSel(app->tiler, UP, true);
+        else {
+            rmLnIfSpaces(tile);
+            mvUp(tile);
+        }
+        return USED;
 
     case 'K': selTileInCursDir(app->tiler, UP); return USED;
 
@@ -335,14 +382,15 @@ tryCmd(App *app, Cmd *c)
 
     case 'L': selTileInCursDir(app->tiler, RIGHT); return USED;
 
-    case 'm': jmpDown(tile, 10); return USED;
-    case 'M': jmpUp(tile, 10); return USED;
-    case 'n': newLnBelow(tile); return USED;
-    case 'N': newLnAbove(tile); return USED;
+    case 'm': rmLnIfSpaces(tile); mvDownX(tile, 10); return USED;
+    case 'M': rmLnIfSpaces(tile); mvUpX(tile, 10); return USED;
+    case 'n': rmLnIfSpaces(tile); newLnBelow(tile); return USED;
+    case 'N': rmLnIfSpaces(tile); newLnAbove(tile); return USED;
     case 'o': mvFastRight(tile); return USED;
     case 'O': mvFullRight(tile); return USED;
 
     case 'p':
+        if (c->num == 0) c->num = 1;
         cap = 8;
         str = xmalloc(cap);
         n = readClipboardInto(&str, cap);
@@ -369,6 +417,7 @@ tryCmd(App *app, Cmd *c)
     case 'R': app->mode = (app->mode == RESIZING) ? EDITING : RESIZING; return USED;
 
     case 's':
+        app->cg->raw_input = true;
         if (c->klen == 1) return INCOMPLETE;
         cmd_copy = *c;
         shiftKeysLeft(app->cg, 1);
@@ -433,13 +482,6 @@ tryCmd(App *app, Cmd *c)
         return USED;
 
     case 'x':
-        if (app->mode == LNHIGHLIGHT || app->mode == CHHIGHLIGHT) {
-            str = strFromHL(tile, app->mode);
-            writeToClipboard(str);
-            free(str);
-            tryCmd(app, &(Cmd){.keys = "d", .klen = 1, .num = 0});
-            app->mode = EDITING; setCursBlock();
-        }
         rmNextCh(tile);
         return USED;
 
@@ -455,6 +497,7 @@ tryCmd(App *app, Cmd *c)
         pushUndo(tile->buf, tile->curs, 1); return USED;
 
     case '/':
+        app->cg->raw_input = true;
         app->search_all = false;
         while (c->keys[c->klen - 1] != '\n') {
             if (c->keys[c->klen - 1] == '\x08'
@@ -478,6 +521,7 @@ tryCmd(App *app, Cmd *c)
         return USED;
 
     case '?':
+        app->cg->raw_input = true;
         app->search_all = true;
         while (c->keys[c->klen - 1] != '\n') {
             if (c->keys[c->klen - 1] == '\x08'
@@ -509,7 +553,7 @@ tryCmd(App *app, Cmd *c)
 
             save_curs = *tile->curs;
             do {
-                if (gotoPrevStr(tile, app->search_str)) {
+                if (mvToPrevStr(tile, app->search_str)) {
                     idx -= 1;
                     tile->buf = app->lbufs->items[(idx + app->lbufs->len) % app->lbufs->len];
                     tile->curs->ln = tile->buf->lns->len - 1;
@@ -523,7 +567,7 @@ tryCmd(App *app, Cmd *c)
                 *tile->curs = save_curs;
 
         } else {
-            gotoPrevStr(tile, app->search_str); return USED;
+            mvToPrevStr(tile, app->search_str); return USED;
         }
         return USED;
 
@@ -537,7 +581,7 @@ tryCmd(App *app, Cmd *c)
 
             save_curs = *tile->curs;
             do {
-                if (gotoNextStr(tile, app->search_str)) {
+                if (mvToNextStr(tile, app->search_str)) {
                     idx += 1;
                     tile->curs->ln = 0;
                     tile->curs->ch = 0;
@@ -551,7 +595,7 @@ tryCmd(App *app, Cmd *c)
                 *tile->curs = save_curs;
 
         } else {
-            gotoNextStr(tile, app->search_str); return USED;
+            mvToNextStr(tile, app->search_str); return USED;
         }
         return USED;
 

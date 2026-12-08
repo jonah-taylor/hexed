@@ -14,7 +14,7 @@ Tiler *initTiler(Buf *buf);
 void freeTiler(Tiler *tiler);
 
 Tile *getSel(Tiler *tiler);
-void roundAllCursInBounds(Tiler *tiler);
+void mvAllCursInBounds(Tiler *tiler);
 
 void newTile(Tiler *tiler, Dir dir, Buf *buf);
 
@@ -25,5 +25,5 @@ void rmSel(Tiler *tiler);
 void reszSel(Tiler *tiler, Dir dir, int is_growing);
 void rotTilesCW(Tiler *tiler);
 
-void gotoPrevStrInBufs(Tiler *t, char *str);
-void gotoNextStrInBufs(Tiler *t, char *str);
+void mvToPrevStrInBufs(Tiler *t, char *str);
+void mvToNextStrInBufs(Tiler *t, char *str);
