@@ -16,6 +16,8 @@
 
 static void freeApp(App *app);
 static int tryCmd(App *app, Cmd *cmd);
+static void
+drawAllTilesOnFrame(App *app, char *cmd_str);
 
 enum CmdStat {
     USED,
@@ -100,7 +102,7 @@ main(int argc, char *argv[])
                     app->cg->curr.num, app->cg->curr.keys);
 
         mvAllCursInBounds(app->tiler);
-        drawAllTilesOnFrame(app->frame, app->tiler, app->mode, cmd_str);
+        drawAllTilesOnFrame(app, cmd_str);
         drawFrame(app->frame);
         updateCurs(getSel(app->tiler));
         fflush(stdout);
@@ -212,9 +214,10 @@ tryCmd(App *app, Cmd *c)
     case 'a': *c = app->cg->prev; return RERUN;
 
     case 'b':
-        app->refr_bufs = 1;
+        if (c->num == 0)
+            app->refr_bufs = 1;
         saveCursToBkCv(tile);
-        tile->buf = app->lbufs->items[0];
+        tile->buf = app->lbufs->items[c->num];
         *tile->curs = getCursFromBkCv(tile);
         return USED;
 
@@ -341,9 +344,19 @@ tryCmd(App *app, Cmd *c)
             tile->curs->ln = c->num - 1;
         return USED;
 
-    // case 'G':
-    //     // moveToTileNumber
-    //     return USED;
+    case 'G':
+        if (c->num > app->tiler->ts_len) {
+            app->tiler->sel_idx = app->tiler->ts_len - 1;
+            return USED;
+        }
+
+        if (c->num <= 0) {
+            app->tiler->sel_idx = 0;
+            return USED;
+        }
+
+        app->tiler->sel_idx = c->num - 1;
+        return USED;
 
     case 'h': (app->mode == RESIZING) ?
               reszSel(app->tiler, LEFT, true) : mvLeft(tile);
@@ -638,7 +651,40 @@ tryCmd(App *app, Cmd *c)
         clearPrevFrame(app->frame);
         return USED;
 
-        default: shiftKeysLeft(app->cg, c->klen); return INCOMPLETE;
+
+    case '!':
+        tryCmd(app, &(Cmd){.keys = "G", .klen = 1, .num = 1});
+        return USED;
+    case '@':
+        tryCmd(app, &(Cmd){.keys = "G", .klen = 1, .num = 2});
+        return USED;
+    case '#':
+        tryCmd(app, &(Cmd){.keys = "G", .klen = 1, .num = 3});
+        return USED;
+    case '$':
+        tryCmd(app, &(Cmd){.keys = "G", .klen = 1, .num = 4});
+        return USED;
+    case '%':
+        tryCmd(app, &(Cmd){.keys = "G", .klen = 1, .num = 5});
+        return USED;
+    case '^':
+        tryCmd(app, &(Cmd){.keys = "G", .klen = 1, .num = 6});
+        return USED;
+    case '&':
+        tryCmd(app, &(Cmd){.keys = "G", .klen = 1, .num = 7});
+        return USED;
+    case '*':
+        tryCmd(app, &(Cmd){.keys = "G", .klen = 1, .num = 8});
+        return USED;
+    case '(':
+        tryCmd(app, &(Cmd){.keys = "G", .klen = 1, .num = 9});
+        return USED;
+    case ')':
+        tryCmd(app, &(Cmd){.keys = "G", .klen = 1, .num = 10});
+        return USED;
+
+
+    default: shiftKeysLeft(app->cg, c->klen); return INCOMPLETE;
     }
 
     // no cmd was used
@@ -662,3 +708,25 @@ freeApp(App *app)
     free(app);
 }
 
+static void
+drawAllTilesOnFrame(App *app, char *cmd_str) {
+    int i;
+    Mode fm;
+    char *idx_str;
+
+    idx_str = xmalloc(100);
+    for (i = 0; i < app->tiler->ts_len; i++) {
+        fm = app->mode;
+
+        // to editing if no longer on tile
+        if (fm == LNHIGHLIGHT || fm == CHHIGHLIGHT) {
+            if (i != app->tiler->sel_idx)
+                fm = EDITING;
+        }
+
+        snprintf(idx_str, 100, "|%d|", i + 1);
+
+        drawTileOnFrame(app->frame, app->tiler->tiles[i], fm, cmd_str, idx_str);
+    }
+    free(idx_str);
+}

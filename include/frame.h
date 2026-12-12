@@ -1,5 +1,6 @@
 #pragma once
 
+#include "tile.h"
 #include "types/mode.h"
 #include "types/tab.h"
 #include "utils/list.h"
@@ -20,8 +21,6 @@ struct Frame {
     LLCell *curr;
 };
 
-typedef struct Tiler Tiler;
-
 Frame *initFrame();
 void freeFrame(Frame *frame);
 
@@ -30,5 +29,4 @@ void setFrameCell(Frame *frame, int row, int col, Cell cell);
 void drawFrame(Frame *frame);
 void clearPrevFrame(Frame *frame);
 
-void drawAllTilesOnFrame(Frame *frame, Tiler *tiler, Mode mode, char *cmd_str);
-
+void drawTileOnFrame(Frame *f, Tile *t, Mode m, char *cmd_str, char *idx_str);

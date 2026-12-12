@@ -58,8 +58,7 @@ void
 loadFile(Buf *buf, char *fname)
 {
     FILE *fp;
-    int row;
-    int ch;
+    int row, ch, i;
 
     fp = fopen(fname, "r");
     if (fp == NULL) return;
@@ -72,8 +71,14 @@ loadFile(Buf *buf, char *fname)
     for (;;) {
         llchPush(buf->lns, initLCh());
 
-        while ((ch = fgetc(fp)) != '\n' && ch != EOF)
-            lchPush(buf->lns->items[row], ch);
+        while ((ch = fgetc(fp)) != '\n' && ch != EOF) {
+            if (ch == '\t') {
+                for (i = 0; i < 4; i++)
+                lchPush(buf->lns->items[row], ' ');
+            } else {
+                lchPush(buf->lns->items[row], ch);
+            }
+        }
 
         if (ch == EOF) break;
         row++;

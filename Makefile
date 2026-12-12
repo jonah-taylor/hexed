@@ -4,7 +4,7 @@ FLAGS = -Wall -Wextra -Wpedantic \
 	-Wno-missing-field-initializers \
 	-fsanitize=address,undefined \
 	-g \
-	-std=gnu23 -I include
+	-std=gnu99 -I include
 
 all: make_build
 	$(CC) $(FLAGS) $(SRCS) -o build/hex

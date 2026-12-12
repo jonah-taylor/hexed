@@ -1,6 +1,6 @@
 #pragma once
 
-enum Dir : int {
+enum Dir {
     UP = 0,
     DOWN = 1,
     LEFT = 2,

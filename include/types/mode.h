@@ -1,6 +1,6 @@
 #pragma once
 
-enum Mode : int {
+enum Mode {
     RESIZING,
     TYPING,
     EDITING,
