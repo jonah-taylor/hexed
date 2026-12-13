@@ -512,11 +512,16 @@ tryCmd(App *app, Cmd *c)
         setCursBlock();
         return USED;
 
+    case ';':
+        saveBuf(tile->buf);
+        return USED;
+
     case ' ':
         if (app->mode == CHHIGHLIGHT || app->mode == LNHIGHLIGHT)
             tryCmd(app, &(Cmd){.keys = {'d'}, .klen = 1, .num = 0});
         app->mode = TYPING; setCursBar();
-        pushUndo(tile->buf, tile->curs, 1); return USED;
+        pushUndo(tile->buf, tile->curs, 1);
+        return USED;
 
     case '/':
         app->cg->raw_input = true;

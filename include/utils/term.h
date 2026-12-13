@@ -168,7 +168,8 @@ enableRaw()
         ctrl+s/q
         convert \r into \n before being read
     */
-    raw.c_iflag &= ~(BRKINT | INPCK | ISTRIP | IXON | ICRNL);
+    raw.c_iflag &= ~(BRKINT | INPCK | ISTRIP | IXON);
+    raw.c_iflag |= ICRNL;
 
     // disable transforming output characters like \n to \r\n
     raw.c_oflag &= ~(OPOST);

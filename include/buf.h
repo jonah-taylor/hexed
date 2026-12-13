@@ -1,8 +1,9 @@
 #pragma once
 
 #include "cursor.h"
-
 #include "utils/list.h"
+
+#include <stdbool.h>
 
 DEF_LIST(LCh, char, lch)
 DEF_LIST(LLCh, LCh*, llch)
@@ -20,6 +21,7 @@ DEF_LIST(LDif, Dif*, ld)
 typedef struct Buf Buf;
 struct Buf {
     char *name;
+    bool saved;
     LLCh *lns;
     LLCh *snapshot;
     LDif *undo;
@@ -39,3 +41,5 @@ void popUndo(Buf *buf, Cursor *curs);
 
 void popRedo(Buf *buf, Cursor *curs);
 void clearRedo(Buf *buf);
+
+void saveBuf(Buf *buf);

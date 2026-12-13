@@ -3,6 +3,8 @@
 #include "utils/list.h"
 #include "utils/xmem.h"
 
+#include <sys/file.h>
+
 #define MIN(a,b) ((a) < (b) ? (a) : (b))
 
 static Dif* newDifOnChng(Buf *buf, Cursor *curs);
@@ -11,6 +13,7 @@ static void freeLDifContents(LDif *ldif);
 static int lnEq(LCh *a, LCh *b);
 static void wipeBufLns(Buf *buf);
 static void updateSnapshot(Buf *buf);
+static char *lnsToXStr(LLCh *lns);
 
 Buf*
 initBuf(const char *tmp_name)
@@ -20,6 +23,7 @@ initBuf(const char *tmp_name)
     buf = xmalloc(sizeof(Buf));
     *buf = (Buf){
         .name = xstrdup(tmp_name),
+        .saved = true,
         .lns = initLLCh(),
         .snapshot = initLLCh(),
         .undo = initLDif(),
@@ -156,12 +160,8 @@ popUndo(Buf *buf, Cursor *curs)
     }
 
     ldPush(buf->redo, newDifOnChng(buf, dif->curs));
-
-    // update the cursor
     *curs = *dif->curs;
-
     updateSnapshot(buf);
-
     freeDif(dif);
 }
 
@@ -192,12 +192,9 @@ popRedo(Buf *buf, Cursor *curs)
         }
     }
 
-    // update the cursor
     *curs = *dif->curs;
-
     pushUndo(buf, curs, 0);
     updateSnapshot(buf);
-
     freeDif(dif);
 }
 
@@ -206,6 +203,19 @@ clearRedo(Buf *buf)
 {
     freeLDifContents(buf->redo);
     buf->redo->len = 0;
+}
+
+void
+saveBuf(Buf *buf)
+{
+    FILE *fp;
+    char *contents;
+
+    contents = lnsToXStr(buf->lns);
+    fp = fopen(buf->name, "w");
+    fputs(contents, fp);
+    free(contents);
+    fclose(fp);
 }
 
 static Dif*
@@ -314,5 +324,31 @@ wipeBufLns(Buf *buf)
     freeLLCh(buf->lns);
 
     buf->lns = initLLCh();
+}
+
+static char*
+lnsToXStr(LLCh *lns)
+{
+    LCh *ln;
+    char *str;
+    int ln_i, len, cap;
+
+    cap = 32;
+    len = 0;
+    str = malloc(cap * sizeof(char));
+
+    for (ln_i = 0; ln_i < lns->len; ln_i++) {
+        ln = lns->items[ln_i];
+        while (len + ln->len + 1 >= cap)
+            str = xrealloc(str, &cap, sizeof(char));
+        memcpy(str + len, ln->items, ln->len);
+        len += ln->len;
+        str[len++] = '\n';
+    }
+    if (len + 1 >= cap)
+        str = xrealloc(str, &cap, sizeof(char));
+    str[len] = '\0';
+
+    return str;
 }
 
