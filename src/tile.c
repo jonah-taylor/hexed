@@ -298,8 +298,12 @@ void rmAppendAbove(Tile *t)
 
     // add contents from prev to curr ln
     mvFullLeft(t);
-    if (t->curs->ch != pln->len)
+    if (t->curs->ch != pln->len) {
+        if (pln->items[t->curs->ch] == ' ')
+            mvFastRight(t);
         lchPush(ln, ' ');
+    }
+
     for (i = t->curs->ch; i < pln->len; i++)
         lchPush(ln, pln->items[i]);
 
@@ -522,11 +526,7 @@ mvFastLeft(Tile *t)
 void
 mvFullLeft(Tile *t)
 {
-    LCh *ln;
-    ln = t->buf->lns->items[t->curs->ln];
     t->curs->ch = 0;
-    while (t->curs->ch < ln->len && ln->items[t->curs->ch] == ' ')
-        t->curs->ch++;
     t->curs->ideal_ch = t->curs->ch;
 }
 
@@ -802,5 +802,77 @@ rmLnIfSpaces(Tile *t)
     if (i == ln->len)
         rmLnContents(t);
     t->curs->ideal_ch = sv_ideal_ch;
+}
+
+void
+gotoStartOfBlock(Tile *t, char s_ch, char e_ch)
+{
+    LLCh *lns;
+    LCh *ln;
+    char ch;
+    int stack;
+    bool first_mv;
+
+    first_mv = true;
+    lns = t->buf->lns;
+    stack = 0;
+    for (; t->curs->ln >= 0; t->curs->ln--) {
+        ln = lns->items[t->curs->ln];
+
+        for (; t->curs->ch >= 0; t->curs->ch--) {
+            if (t->curs->ch >= ln->len)
+                continue;
+
+            ch = ln->items[t->curs->ch];
+
+            if (!first_mv) {
+                if (ch == e_ch)
+                    stack++;
+                else if (ch == s_ch) {
+                    if (stack == 0)
+                        return;
+                    stack--;
+                }
+            } else
+                first_mv = false;
+        }
+        if (t->curs->ln > 0)
+            t->curs->ch = lns->items[t->curs->ln - 1]->len - 1;
+    }
+}
+
+void
+gotoEndOfBlock(Tile *t, char s_ch, char e_ch)
+{
+    LLCh *lns;
+    LCh *ln;
+    char ch;
+    int stack;
+    bool first_mv;
+
+    first_mv = true;
+    lns = t->buf->lns;
+    stack = 0;
+    for (; t->curs->ln < lns->len; t->curs->ln++) {
+        ln = lns->items[t->curs->ln];
+
+        for (; t->curs->ch < ln->len; t->curs->ch++) {
+            if (t->curs->ch >= ln->len)
+                continue;
+            ch = ln->items[t->curs->ch];
+
+            if (!first_mv) {
+                if (ch == s_ch)
+                    stack++;
+                else if (ch == e_ch) {
+                    if (stack == 0)
+                        return;
+                    stack--;
+                }
+            } else
+                first_mv = false;
+        }
+        t->curs->ch = 0;
+    }
 }
 

@@ -78,3 +78,6 @@ int isLnHilit(Tile *t, int ln);
 
 char *strFromHL(Tile *t, Mode m);
 
+void gotoStartOfBlock(Tile *t, char s_ch, char e_ch);
+void gotoEndOfBlock(Tile *t, char s_ch, char e_ch);
+

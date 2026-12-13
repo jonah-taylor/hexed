@@ -201,8 +201,13 @@ tryCmd(App *app, Cmd *c)
         }
     }
 
+
     // typing
     if (app->mode == TYPING) {
+        if (key >= 0x01 && key <= 0x1A) { // ctrl codes
+            c->klen = 0;
+            return INCOMPLETE;
+        }
         typeChar(tile, key);
         *c = (Cmd){0};
         return USED;
@@ -404,6 +409,8 @@ tryCmd(App *app, Cmd *c)
 
     case 'p':
         if (c->num == 0) c->num = 1;
+        if (app->mode == CHHIGHLIGHT || app->mode == LNHIGHLIGHT)
+            tryCmd(app, &(Cmd){.keys = {'d'}, .klen = 1, .num = 0});
         cap = 8;
         str = xmalloc(cap);
         n = readClipboardInto(&str, cap);
@@ -485,8 +492,7 @@ tryCmd(App *app, Cmd *c)
         return USED;
 
     case 'w':
-        if (app->mode != CHHIGHLIGHT)
-            return USED; // TODO
+        app->mode = CHHIGHLIGHT;
         mvFastRight(tile);
         mvFastLeft(tile);
         tile->curs->vln = tile->curs->ln;
@@ -506,7 +512,10 @@ tryCmd(App *app, Cmd *c)
         setCursBlock();
         return USED;
 
-    case ' ': app->mode = TYPING; setCursBar();
+    case ' ':
+        if (app->mode == CHHIGHLIGHT || app->mode == LNHIGHLIGHT)
+            tryCmd(app, &(Cmd){.keys = {'d'}, .klen = 1, .num = 0});
+        app->mode = TYPING; setCursBar();
         pushUndo(tile->buf, tile->curs, 1); return USED;
 
     case '/':
@@ -638,6 +647,19 @@ tryCmd(App *app, Cmd *c)
         indentLnFront(tile);
         return USED;
 
+    case '(':
+        gotoStartOfBlock(tile, '(', ')'); return USED;
+    case ')':
+        gotoEndOfBlock(tile, '(', ')'); return USED;
+    case '{':
+        gotoStartOfBlock(tile, '{', '}'); return USED;
+    case '}':
+        gotoEndOfBlock(tile, '{', '}'); return USED;
+    case '[':
+        gotoStartOfBlock(tile, '[', ']'); return USED;
+    case ']':
+        gotoEndOfBlock(tile, '[', ']'); return USED;
+
     case 0x1A: // CTRL+Z
         exitAltScreen();
         fflush(stdout);
@@ -650,7 +672,6 @@ tryCmd(App *app, Cmd *c)
         enterAltScreen();
         clearPrevFrame(app->frame);
         return USED;
-
 
     case '!':
         tryCmd(app, &(Cmd){.keys = "G", .klen = 1, .num = 1});
@@ -675,12 +696,6 @@ tryCmd(App *app, Cmd *c)
         return USED;
     case '*':
         tryCmd(app, &(Cmd){.keys = "G", .klen = 1, .num = 8});
-        return USED;
-    case '(':
-        tryCmd(app, &(Cmd){.keys = "G", .klen = 1, .num = 9});
-        return USED;
-    case ')':
-        tryCmd(app, &(Cmd){.keys = "G", .klen = 1, .num = 10});
         return USED;
 
 
