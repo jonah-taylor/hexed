@@ -132,6 +132,7 @@ typeChar(Tile *t, char ch)
     ln = t->buf->lns->items[t->curs->ln];
 
     lchIns(ln, t->curs->ch, ch);
+    t->buf->saved = false;
     t->curs->ch++;
     t->curs->ideal_ch = t->curs->ch;
 }
@@ -160,6 +161,7 @@ rmLn(Tile *t)
         return;
     }
 
+    t->buf->saved = false;
     freeLCh(lns->items[t->curs->ln]);
     llchRm(lns, t->curs->ln);
 
@@ -216,6 +218,7 @@ typeEnter(Tile *t)
 
     if (strncmp(t->buf->name, "PORT ", 5) == 0)
         return t->curs->ln + 1;
+    t->buf->saved = false;
 
     llchIns(lns, t->curs->ln + 1, initLCh());
     ln = lns->items[t->curs->ln];
@@ -249,6 +252,7 @@ typeBksp(Tile *t)
 
     lns = t->buf->lns;
     ln = lns->items[t->curs->ln];
+    t->buf->saved = false;
 
     if (t->curs->ln > 0)
         pln = lns->items[t->curs->ln - 1];
@@ -472,10 +476,10 @@ void
 newLnBelow(Tile *t)
 {
     LLCh *lns;
-
     lns = t->buf->lns;
 
     llchIns(lns, t->curs->ln + 1, initLCh());
+    t->buf->saved = false;
 
     t->curs->ln += 1;
     t->curs->ch = 0;
@@ -488,6 +492,7 @@ newLnAbove(Tile *t)
 
     lns = t->buf->lns;
     llchIns(lns, t->curs->ln, initLCh());
+    t->buf->saved = false;
 
     t->curs->ch = 0;
 }
@@ -577,8 +582,8 @@ rmNextCh(Tile *t)
     LCh *ln;
     ln = t->buf->lns->items[t->curs->ln];
     if (ln->len == 0 || t->curs->ch == ln->len) return;
-
     lchRm(ln, t->curs->ch);
+    t->buf->saved = false;
 }
 
 void

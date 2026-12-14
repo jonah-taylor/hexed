@@ -408,6 +408,7 @@ tryCmd(App *app, Cmd *c)
     case 'O': mvFullRight(tile); return USED;
 
     case 'p':
+        tile->buf->saved = false;
         if (c->num == 0) c->num = 1;
         if (app->mode == CHHIGHLIGHT || app->mode == LNHIGHLIGHT)
             tryCmd(app, &(Cmd){.keys = {'d'}, .klen = 1, .num = 0});
@@ -432,7 +433,10 @@ tryCmd(App *app, Cmd *c)
         default: shiftKeysLeft(app->cg, c->klen - 1); return RERUN;
         }
 
-    case 'r': popRedo(tile->buf, tile->curs); return USED;
+    case 'r':
+        popRedo(tile->buf, tile->curs); 
+        tile->buf->saved = false;
+        return USED;
 
     case 'R': app->mode = (app->mode == RESIZING) ? EDITING : RESIZING; return USED;
 
@@ -475,6 +479,7 @@ tryCmd(App *app, Cmd *c)
 
     case 'u':
         popUndo(tile->buf, tile->curs);
+        tile->buf->saved = false;
         return USED;
 
     case 'v':
@@ -513,7 +518,8 @@ tryCmd(App *app, Cmd *c)
         return USED;
 
     case ';':
-        saveBuf(tile->buf);
+        if (strncmp(tile->buf->name, "PORT", 4) != 0)
+            saveBuf(tile->buf);
         return USED;
 
     case ' ':
@@ -744,9 +750,13 @@ drawAllTilesOnFrame(App *app, char *cmd_str) {
                 fm = EDITING;
         }
 
-        snprintf(idx_str, 100, "|%d|", i + 1);
+        if (app->tiler->tiles[i]->buf->saved)
+            snprintf(idx_str, 100, "[%d]", i + 1);
+        else
+            snprintf(idx_str, 100, "|%d|", i + 1);
 
         drawTileOnFrame(app->frame, app->tiler->tiles[i], fm, cmd_str, idx_str);
     }
     free(idx_str);
 }
+

@@ -226,7 +226,7 @@ drawTileOnFrame(Frame *f, Tile *t, Mode m, char *cstr, char *istr)
     // draw buf idx
     y = (r.y2 - r.y1) - 1;
     x = (r.x2 - r.x1) - strlen(istr) - 1;
-    drawStrOnFrame(f, istr, t, LTGRAY, y, x);
+    drawStrOnFrame(f, istr, t, BLACK, y, x);
 
     // draw command
     y = (r.y2 - r.y1) - 1;

@@ -216,6 +216,7 @@ saveBuf(Buf *buf)
     fputs(contents, fp);
     free(contents);
     fclose(fp);
+    buf->saved = true;
 }
 
 static Dif*

@@ -1,7 +1,6 @@
 FEATURES
 
-Saving the buffer to the file
-
+what is the
 
 KNOWN BUGS
 
@@ -20,4 +19,6 @@ Shell Tile
 Deleting line from the buffer list removes the actual buffer
 
 Macros
+
+
 
