@@ -436,12 +436,17 @@ tryCmd(App *app, Cmd *c)
 
     case 'p':
         tile->buf->saved = false;
+        save_curs = *tile->curs;
         if (c->num == 0) c->num = 1;
         if (app->mode == CHHIGHLIGHT || app->mode == LNHIGHLIGHT)
             tryCmd(app, &(Cmd){.keys = {'d'}, .klen = 1, .num = 0});
         cap = 8;
         str = xmalloc(cap);
         n = readClipboardInto(&str, cap);
+
+        if (n >= 4 && strncmp(str, "    ", 4) == 0)
+            rmLnIfSpaces(tile);
+
         app->mode = TYPING;
         for (idx = 0; idx < n; idx++) {
             tryCmd(app, &(Cmd){.keys = {str[idx]}, .klen = 1, .num = 0});
@@ -450,6 +455,8 @@ tryCmd(App *app, Cmd *c)
         }
         free(str);
         app->mode = EDITING;
+        pushUndo(tile->buf, &save_curs, 1);
+
         return USED;
 
     case 'q':
@@ -559,15 +566,17 @@ tryCmd(App *app, Cmd *c)
     case '/':
         app->cg->raw_input = true;
         app->search_all = false;
-        while (c->keys[c->klen - 1] != '\n') {
+        if (c->keys[c->klen - 1] != '\n') {
+            // if backspace
             if (c->keys[c->klen - 1] == '\x08'
-                    || c->keys[c->klen - 1] == '\x7f') { // backspace
+                    || c->keys[c->klen - 1] == '\x7f') {
+                c->keys[c->klen - 1] = '\0';
+                c->keys[c->klen - 2] = '\0';
                 c->klen -= 2;
-                c->keys[c->klen] = '\0';
-                if (c->klen == 1) {
-                    c->klen = 0;
-                    c->keys[0] = '\0';
-                }
+            }
+            if (c->keys[c->klen - 1] == '\t') {
+                c->keys[0] = '\0';
+                c->klen = 0;
             }
             return INCOMPLETE;
         }
@@ -583,15 +592,17 @@ tryCmd(App *app, Cmd *c)
     case '?':
         app->cg->raw_input = true;
         app->search_all = true;
-        while (c->keys[c->klen - 1] != '\n') {
+        if (c->keys[c->klen - 1] != '\n') {
+            // if backspace
             if (c->keys[c->klen - 1] == '\x08'
-                    || c->keys[c->klen - 1] == '\x7f') { // backspace
+                    || c->keys[c->klen - 1] == '\x7f') {
+                c->keys[c->klen - 1] = '\0';
+                c->keys[c->klen - 2] = '\0';
                 c->klen -= 2;
-                c->keys[c->klen] = '\0';
-                if (c->klen == 1) {
-                    c->klen = 0;
-                    c->keys[0] = '\0';
-                }
+            }
+            if (c->keys[c->klen - 1] == '\t') {
+                c->keys[0] = '\0';
+                c->klen = 0;
             }
             return INCOMPLETE;
         }
@@ -786,5 +797,7 @@ drawAllTilesOnFrame(App *app, char *cmd_str) {
     }
     free(idx_str);
 }
+
+
 
 

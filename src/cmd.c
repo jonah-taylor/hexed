@@ -49,15 +49,20 @@ getchForCmd(CmdGen *cg, bool is_typing_mode)
         c->keys[c->klen] = key;
         c->klen++;
 
-        c->klen += read(STDIN_FILENO, &c->keys[c->klen], sizeof(c->keys) - c->klen);
+        c->klen += read(STDIN_FILENO,
+            &c->keys[c->klen],
+            sizeof(c->keys) - c->klen
+        );
         if (c->klen == 1)
             *c = (Cmd){0};
+        c->keys[c->klen] = '\0';
         return;
     }
 
     // handle char
-    c->keys[c->klen] = key;
     c->klen++;
+    c->keys[c->klen - 1] = key;
+    c->keys[c->klen] = '\0';
 }
 
 void
@@ -78,3 +83,4 @@ usedCmd(CmdGen *cg)
     cg->curr = (Cmd){0};
     cg->raw_input = false;
 }
+
