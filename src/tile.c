@@ -1,6 +1,7 @@
 #include "tile.h"
 
 #include "utils/list.h"
+#include "utils/swap.h"
 #include "utils/term.h"
 #include "utils/xmem.h"
 
@@ -457,44 +458,34 @@ mvRight(Tile *t)
 }
 
 void
-mvDownX(Tile *t, int x)
-{
-    int i;
-    for (i = 0; i < x; i++)
-        mvDown(t);
-}
-
-void
-mvUpX(Tile *t, int x)
-{
-    int i;
-    for (i = 0; i < x; i++)
-        mvUp(t);
-}
-
-void
 newLnBelow(Tile *t)
 {
     LLCh *lns;
     lns = t->buf->lns;
 
-    llchIns(lns, t->curs->ln + 1, initLCh());
-    t->buf->saved = false;
+    t->curs->ch = lns->items[t->curs->ln]->len;
+    if (typeEnter(t)) return;
 
-    t->curs->ln += 1;
-    t->curs->ch = 0;
+    t->buf->saved = false;
 }
 
 void
 newLnAbove(Tile *t)
 {
     LLCh *lns;
-
+    LCh *ln;
     lns = t->buf->lns;
-    llchIns(lns, t->curs->ln, initLCh());
-    t->buf->saved = false;
 
-    t->curs->ch = 0;
+    t->curs->ch = lns->items[t->curs->ln]->len;
+    if (typeEnter(t)) return;
+
+    // swap lines
+    ln = lns->items[t->curs->ln];
+    lns->items[t->curs->ln] = lns->items[t->curs->ln - 1];
+    lns->items[t->curs->ln - 1] = ln;
+
+    mvUp(t);
+    mvFullRight(t);
 }
 
 void
@@ -729,7 +720,7 @@ mvToNextStr(Tile *t, char *str)
     do {
         // next pos
         ln = t->buf->lns->items[t->curs->ln];
-        if (t->curs->ch >= ln->len - 1) {
+        if (t->curs->ch == ln->len) {
             if (t->curs->ln == lns->len - 1) {
                 wrapped = true;
                 t->curs->ln = 0;
@@ -834,8 +825,10 @@ gotoStartOfBlock(Tile *t, char s_ch, char e_ch)
                 if (ch == e_ch)
                     stack++;
                 else if (ch == s_ch) {
-                    if (stack == 0)
+                    if (stack == 0) {
+                        mvRight(t);
                         return;
+                    }
                     stack--;
                 }
             } else
@@ -877,7 +870,8 @@ gotoEndOfBlock(Tile *t, char s_ch, char e_ch)
             } else
                 first_mv = false;
         }
-        t->curs->ch = 0;
+        if (t->curs->ln < lns->len - 1)
+            t->curs->ch = 0;
     }
 }
 

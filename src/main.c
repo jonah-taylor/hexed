@@ -39,12 +39,17 @@ main(int argc, char *argv[])
     // if the first arg is a number run the client program
     if (argc > 1) {
         isnum_arg1 = 1;
+
         for (i = 0; i < (int)strlen(argv[1]); i++) {
             if (!isdigit(argv[1][i]))
                 isnum_arg1 = 0;
         }
         if (isnum_arg1) {
-            client(atoi(argv[1]), argc - 2, (argv + 2));
+            client(
+                atoi(argv[1]) + SERVER_BASE_PORT,
+                argc - 2,
+                (argv + 2)
+            );
             return 0;
         }
     }
@@ -69,7 +74,11 @@ main(int argc, char *argv[])
         return 0;
     }
 
-    snprintf(lbufs_name, sizeof(lbufs_name), "PORT %d", app->port);
+    snprintf(lbufs_name, sizeof(lbufs_name),
+        "PORT %d + %d",
+        SERVER_BASE_PORT,
+        app->port - SERVER_BASE_PORT
+    );
     lbPush(app->lbufs, initBuf(lbufs_name));
 
     app->tiler = initTiler(app->lbufs->items[0]);
@@ -180,9 +189,11 @@ tryCmd(App *app, Cmd *c)
 
         switch (key) {
         case 'A':
+            rmLnIfSpaces(tile);
             mvUp(tile);
             return USED;
         case 'B':
+            rmLnIfSpaces(tile);
             mvDown(tile);
             return USED;
         case 'C':
@@ -376,6 +387,7 @@ tryCmd(App *app, Cmd *c)
         if (app->mode == RESIZING)
             reszSel(app->tiler, DOWN, true);
         else {
+            pushUndo(tile->buf, tile->curs, 1);
             rmLnIfSpaces(tile);
             mvDown(tile);
         }
@@ -387,6 +399,7 @@ tryCmd(App *app, Cmd *c)
         if (app->mode == RESIZING)
             reszSel(app->tiler, UP, true);
         else {
+            pushUndo(tile->buf, tile->curs, 1);
             rmLnIfSpaces(tile);
             mvUp(tile);
         }
@@ -400,10 +413,24 @@ tryCmd(App *app, Cmd *c)
 
     case 'L': selTileInCursDir(app->tiler, RIGHT); return USED;
 
-    case 'm': rmLnIfSpaces(tile); mvDownX(tile, 10); return USED;
-    case 'M': rmLnIfSpaces(tile); mvUpX(tile, 10); return USED;
-    case 'n': rmLnIfSpaces(tile); newLnBelow(tile); return USED;
-    case 'N': rmLnIfSpaces(tile); newLnAbove(tile); return USED;
+    case 'm':
+        rmLnIfSpaces(tile);
+        for (idx = 0; idx < 10; idx++)
+            tryCmd(app, &(Cmd){.keys = {'j'}, .klen = 1, .num = 0});
+        return USED;
+    case 'M':
+        rmLnIfSpaces(tile);
+        for (idx = 0; idx < 10; idx++)
+            tryCmd(app, &(Cmd){.keys = {'k'}, .klen = 1, .num = 0});
+        return USED;
+
+    case 'n':
+        pushUndo(tile->buf, tile->curs, 1);
+        newLnBelow(tile); return USED;
+    case 'N':
+        pushUndo(tile->buf, tile->curs, 1);
+        newLnAbove(tile); return USED;
+
     case 'o': mvFastRight(tile); return USED;
     case 'O': mvFullRight(tile); return USED;
 
@@ -759,4 +786,5 @@ drawAllTilesOnFrame(App *app, char *cmd_str) {
     }
     free(idx_str);
 }
+
 

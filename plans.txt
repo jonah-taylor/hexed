@@ -1,8 +1,9 @@
 FEATURES
 
-what is the
 
 KNOWN BUGS
+
+Adding too many buffers softlocks
 
 
 LIMITATIONS

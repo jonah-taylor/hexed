@@ -28,13 +28,13 @@ startServer(int *fd, int *port)
     addr.sin_family = AF_INET;
     addr.sin_addr.s_addr = htonl(INADDR_ANY);
 
-    for (*port = 8000; *port < 9000; (*port)++) {
+    for (*port = SERVER_BASE_PORT; *port < SERVER_BASE_PORT + PORT_TRIES; (*port)++) {
         addr.sin_port = htons(*port);
         if (bind(*fd, (struct sockaddr *)&addr, sizeof(addr)) >= 0)
             break;
     }
-    if (*port == 9000) {
-        fprintf(stderr, "failed to bind to port 8000-8999\n");
+    if (*port == SERVER_BASE_PORT + PORT_TRIES) {
+        fprintf(stderr, "failed to bind server to port\n");
         close(*fd);
         return -1;
     }
