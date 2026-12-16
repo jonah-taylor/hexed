@@ -123,7 +123,7 @@ main(int argc, char *argv[])
                 for (i = 1; i < app->cg->curr.num; i++)
                     cmdstat = tryCmd(app, &app->cg->curr);
 
-                if (app->mode == EDITING && app->cg->curr.num > 0)
+                if (app->mode == EDITING)
                     pushUndo(
                         getSel(app->tiler)->buf,
                         getSel(app->tiler)->curs,
@@ -164,7 +164,6 @@ tryCmd(App *app, Cmd *c)
     case '\t':
         app->mode = EDITING;
         setCursBlock();
-        pushUndo(tile->buf, tile->curs, 1);
         return USED;
     case '\x08': // backspace
     case '\x7f':
@@ -387,7 +386,6 @@ tryCmd(App *app, Cmd *c)
         if (app->mode == RESIZING)
             reszSel(app->tiler, DOWN, true);
         else {
-            pushUndo(tile->buf, tile->curs, 1);
             rmLnIfSpaces(tile);
             mvDown(tile);
         }
@@ -399,7 +397,6 @@ tryCmd(App *app, Cmd *c)
         if (app->mode == RESIZING)
             reszSel(app->tiler, UP, true);
         else {
-            pushUndo(tile->buf, tile->curs, 1);
             rmLnIfSpaces(tile);
             mvUp(tile);
         }
@@ -425,10 +422,8 @@ tryCmd(App *app, Cmd *c)
         return USED;
 
     case 'n':
-        pushUndo(tile->buf, tile->curs, 1);
         newLnBelow(tile); return USED;
     case 'N':
-        pushUndo(tile->buf, tile->curs, 1);
         newLnAbove(tile); return USED;
 
     case 'o': mvFastRight(tile); return USED;
@@ -442,7 +437,7 @@ tryCmd(App *app, Cmd *c)
             tryCmd(app, &(Cmd){.keys = {'d'}, .klen = 1, .num = 0});
         cap = 8;
         str = xmalloc(cap);
-        n = readClipboardInto(&str, cap);
+        n = readClipboardInto(&str, &cap);
 
         if (n >= 4 && strncmp(str, "    ", 4) == 0)
             rmLnIfSpaces(tile);
@@ -455,7 +450,6 @@ tryCmd(App *app, Cmd *c)
         }
         free(str);
         app->mode = EDITING;
-        pushUndo(tile->buf, &save_curs, 1);
 
         return USED;
 
@@ -560,7 +554,6 @@ tryCmd(App *app, Cmd *c)
         if (app->mode == CHHIGHLIGHT || app->mode == LNHIGHLIGHT)
             tryCmd(app, &(Cmd){.keys = {'d'}, .klen = 1, .num = 0});
         app->mode = TYPING; setCursBar();
-        pushUndo(tile->buf, tile->curs, 1);
         return USED;
 
     case '/':
@@ -568,15 +561,15 @@ tryCmd(App *app, Cmd *c)
         app->search_all = false;
         if (c->keys[c->klen - 1] != '\n') {
             // if backspace
+            if (c->keys[c->klen - 1] == '\t') {
+                c->keys[0] = '\0';
+                c->klen = 0;
+            }
             if (c->keys[c->klen - 1] == '\x08'
                     || c->keys[c->klen - 1] == '\x7f') {
                 c->keys[c->klen - 1] = '\0';
                 c->keys[c->klen - 2] = '\0';
                 c->klen -= 2;
-            }
-            if (c->keys[c->klen - 1] == '\t') {
-                c->keys[0] = '\0';
-                c->klen = 0;
             }
             return INCOMPLETE;
         }
@@ -593,16 +586,16 @@ tryCmd(App *app, Cmd *c)
         app->cg->raw_input = true;
         app->search_all = true;
         if (c->keys[c->klen - 1] != '\n') {
+            if (c->keys[c->klen - 1] == '\t') {
+                c->keys[0] = '\0';
+                c->klen = 0;
+            }
             // if backspace
             if (c->keys[c->klen - 1] == '\x08'
                     || c->keys[c->klen - 1] == '\x7f') {
                 c->keys[c->klen - 1] = '\0';
                 c->keys[c->klen - 2] = '\0';
                 c->klen -= 2;
-            }
-            if (c->keys[c->klen - 1] == '\t') {
-                c->keys[0] = '\0';
-                c->klen = 0;
             }
             return INCOMPLETE;
         }
@@ -797,6 +790,10 @@ drawAllTilesOnFrame(App *app, char *cmd_str) {
     }
     free(idx_str);
 }
+
+
+
+
 
 
 
