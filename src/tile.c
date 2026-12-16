@@ -217,8 +217,11 @@ typeEnter(Tile *t)
     int i;
     lns = t->buf->lns;
 
-    if (strncmp(t->buf->name, "PORT ", 5) == 0)
+    if (strncmp(t->buf->name,
+            BUF_OF_BUFS_NM,
+            strlen(BUF_OF_BUFS_NM)) == 0)
         return t->curs->ln + 1;
+
     t->buf->saved = false;
 
     llchIns(lns, t->curs->ln + 1, initLCh());
@@ -874,4 +877,5 @@ gotoEndOfBlock(Tile *t, char s_ch, char e_ch)
             t->curs->ch = 0;
     }
 }
+
 

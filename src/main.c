@@ -74,11 +74,7 @@ main(int argc, char *argv[])
         return 0;
     }
 
-    snprintf(lbufs_name, sizeof(lbufs_name),
-        "PORT %d + %d",
-        SERVER_BASE_PORT,
-        app->port - SERVER_BASE_PORT
-    );
+    sprintf(lbufs_name, "BUFFERS");
     lbPush(app->lbufs, initBuf(lbufs_name));
 
     app->tiler = initTiler(app->lbufs->items[0]);
@@ -546,7 +542,23 @@ tryCmd(App *app, Cmd *c)
         return USED;
 
     case ';':
-        if (strncmp(tile->buf->name, "PORT", 4) != 0)
+        app->refr_bufs = 1;
+        if (strncmp(tile->buf->name,
+                BUF_OF_BUFS_NM,
+                strlen(BUF_OF_BUFS_NM)) == 0) {
+            if (app->mode == LNHIGHLIGHT || app->mode == CHHIGHLIGHT) {
+                save_curs = *tile->curs;
+                swapCursToTop(tile->curs);
+                for (; tile->curs->ln <= tile->curs->vln; tile->curs->ln++)
+                    saveBuf(app->lbufs->items[tile->curs->ln + 1]);
+                *tile->curs = save_curs;
+                return USED;
+            }
+            saveBuf(app->lbufs->items[tile->curs->ln + 1]);
+        }
+        if (strncmp(tile->buf->name,
+                BUF_OF_BUFS_NM,
+                strlen(BUF_OF_BUFS_NM)) != 0)
             saveBuf(tile->buf);
         return USED;
 
@@ -664,6 +676,7 @@ tryCmd(App *app, Cmd *c)
         return USED;
 
     case '<':
+        tile->buf->saved = false;
         if (app->mode == LNHIGHLIGHT || app->mode == CHHIGHLIGHT) {
             save_curs = *tile->curs;
             swapCursToTop(tile->curs);
@@ -677,6 +690,7 @@ tryCmd(App *app, Cmd *c)
         return USED;
 
     case '>':
+        tile->buf->saved = false;
         if (app->mode == LNHIGHLIGHT || app->mode == CHHIGHLIGHT) {
             save_curs = *tile->curs;
             swapCursToTop(tile->curs);
@@ -782,19 +796,13 @@ drawAllTilesOnFrame(App *app, char *cmd_str) {
         }
 
         if (app->tiler->tiles[i]->buf->saved)
-            snprintf(idx_str, 100, "[%d]", i + 1);
+            snprintf(idx_str, 100, "C%d:T%d", app->port - SERVER_BASE_PORT, i + 1);
         else
-            snprintf(idx_str, 100, "|%d|", i + 1);
+            snprintf(idx_str, 100, "[C%d:T%d]", app->port - SERVER_BASE_PORT, i + 1);
 
         drawTileOnFrame(app->frame, app->tiler->tiles[i], fm, cmd_str, idx_str);
     }
     free(idx_str);
 }
-
-
-
-
-
-
 
 

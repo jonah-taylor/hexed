@@ -69,3 +69,4 @@ xstrdup(const char *s)
     ((char *)copy)[len] = '\0';
     return copy;
 }
+

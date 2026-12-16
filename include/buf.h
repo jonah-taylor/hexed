@@ -5,6 +5,8 @@
 
 #include <stdbool.h>
 
+#define BUF_OF_BUFS_NM "BUFFERS"
+
 DEF_LIST(LCh, char, lch)
 DEF_LIST(LLCh, LCh*, llch)
 
@@ -43,3 +45,4 @@ void popRedo(Buf *buf, Cursor *curs);
 void clearRedo(Buf *buf);
 
 void saveBuf(Buf *buf);
+

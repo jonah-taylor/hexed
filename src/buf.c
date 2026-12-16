@@ -92,21 +92,36 @@ loadFile(Buf *buf, char *fname)
 }
 
 void
-loadBufList(Buf *buf, LBuf *lbuf)
+loadBufList(Buf *buf, LBuf *lbufs)
 {
     int buf_i, b_nm_i;
+    Buf *lbuf;
     char *bname;
 
     wipeBufLns(buf);
 
-    if (lbuf->len <= 1) {
+    if (lbufs->len <= 1) {
         llchPush(buf->lns, initLCh());
         return;
     }
 
-    for (buf_i = 1; buf_i < lbuf->len; buf_i++) {
+    for (buf_i = 1; buf_i < lbufs->len; buf_i++) {
         llchPush(buf->lns, initLCh());
-        bname = lbuf->items[buf_i]->name;
+        lbuf = lbufs->items[buf_i];
+        bname = lbuf->name;
+
+        if (!lbuf->saved) {
+            lchPush(buf->lns->items[buf_i - 1], '[');
+            lchPush(buf->lns->items[buf_i - 1], 'u');
+            lchPush(buf->lns->items[buf_i - 1], 'n');
+            lchPush(buf->lns->items[buf_i - 1], 's');
+            lchPush(buf->lns->items[buf_i - 1], 'a');
+            lchPush(buf->lns->items[buf_i - 1], 'v');
+            lchPush(buf->lns->items[buf_i - 1], 'e');
+            lchPush(buf->lns->items[buf_i - 1], 'd');
+            lchPush(buf->lns->items[buf_i - 1], ']');
+            lchPush(buf->lns->items[buf_i - 1], ' ');
+        }
         for (b_nm_i = 0; b_nm_i < (int)strlen(bname); b_nm_i++)
             lchPush(buf->lns->items[buf_i - 1], bname[b_nm_i]);
     }
@@ -210,6 +225,8 @@ saveBuf(Buf *buf)
 {
     FILE *fp;
     char *contents;
+
+    if (buf->saved) return;
 
     contents = lnsToXStr(buf->lns);
     fp = fopen(buf->name, "w");
@@ -352,4 +369,5 @@ lnsToXStr(LLCh *lns)
 
     return str;
 }
+
 

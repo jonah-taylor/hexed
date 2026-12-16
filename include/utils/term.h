@@ -245,3 +245,4 @@ percFromFixedY(int y)
     if (sz.rows == 0) return 0;
     return y * PERC_DENOM / sz.rows;
 }
+

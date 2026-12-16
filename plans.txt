@@ -1,5 +1,7 @@
 FEATURES
 
+: to save with tabs
+
 
 KNOWN BUGS
 
@@ -8,7 +10,7 @@ Adding too many buffers softlocks
 
 LIMITATIONS
 
-copy and paste only works on sway
+copy and paste limited to wayland, macos, else assumes xclip
 
 
 BOOTSTRAP
@@ -20,6 +22,5 @@ Shell Tile
 Deleting line from the buffer list removes the actual buffer
 
 Macros
-
 
 

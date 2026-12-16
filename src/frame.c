@@ -63,7 +63,7 @@ reszFrame(Frame *frame, Tab tab)
 {
     int r;
     int old_row_len;
- 
+
     old_row_len = frame->curr->len;
 
     if (tab.rows == old_row_len)
@@ -223,7 +223,7 @@ drawTileOnFrame(Frame *f, Tile *t, Mode m, char *cstr, char *istr)
     x = (r.x2 - r.x1) - strlen(t->buf->name) - (strlen(istr) + 2);
     drawStrOnFrame(f, t->buf->name, t, LTGRAY, y, x);
 
-    // draw buf idx
+    // draw tile idx
     y = (r.y2 - r.y1) - 1;
     x = (r.x2 - r.x1) - strlen(istr) - 1;
     drawStrOnFrame(f, istr, t, BLACK, y, x);
@@ -347,4 +347,5 @@ calcLnWraps(int x1, int x2, int *ln_len, int *xpadn)
     else
         return ((*ln_len + ch_wid - 1) / ch_wid);
 }
+
 
