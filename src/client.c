@@ -75,7 +75,7 @@ send_abspath(int fd, struct sockaddr_in dest, const char *cwd, const char *path)
 
     n = sendto(fd, abs_path, len, 0, (struct sockaddr *)&dest, sizeof(dest));
 
-    printf("sent: %s\n", abs_path);
+    // printf("sent: %s\n", abs_path);
     if (n < 0) {
         fprintf(stderr, "%s: sendto failed\n", path);
     }

@@ -46,3 +46,4 @@ void clearRedo(Buf *buf);
 
 void saveBuf(Buf *buf);
 
+void runCmdOnBuf(Buf *buf, char *cmd);

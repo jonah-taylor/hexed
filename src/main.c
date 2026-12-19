@@ -151,8 +151,9 @@ tryCmd(App *app, Cmd *c)
 
     tile = getSel(app->tiler);
 
-    if (c->klen == 0)
+    if (c->klen == 0) {
         return INCOMPLETE;
+    }
     key = c->keys[0];
 
     // mode agnostic
@@ -337,9 +338,9 @@ tryCmd(App *app, Cmd *c)
         app->cg->raw_input = true;
         if (c->klen < 3) return INCOMPLETE;
         if (c->num == 0) c->num = 1;
-        switch (c->keys[2]) {
-            case 'h': mvToFirstKeyLeft(tile, c->keys[1]); return USED;
-            case 'l': mvToFirstKeyRight(tile, c->keys[1]); return USED;
+        switch (c->keys[1]) {
+            case 'h': mvToFirstKeyLeft(tile, c->keys[2]); return USED;
+            case 'l': mvToFirstKeyRight(tile, c->keys[2]); return USED;
             default: shiftKeysLeft(app->cg, c->klen - 1);
                 app->cg->raw_input = false; return RERUN;
         }
@@ -582,6 +583,9 @@ tryCmd(App *app, Cmd *c)
                 c->keys[c->klen - 1] = '\0';
                 c->keys[c->klen - 2] = '\0';
                 c->klen -= 2;
+                if (c->klen == 0) {
+                    app->cg->raw_input = false;
+                }
             }
             return INCOMPLETE;
         }
@@ -608,6 +612,9 @@ tryCmd(App *app, Cmd *c)
                 c->keys[c->klen - 1] = '\0';
                 c->keys[c->klen - 2] = '\0';
                 c->klen -= 2;
+                if (c->klen == 0) {
+                    app->cg->raw_input = false;
+                }
             }
             return INCOMPLETE;
         }
@@ -701,6 +708,30 @@ tryCmd(App *app, Cmd *c)
             return USED;
         }
         indentLnFront(tile);
+        return USED;
+
+    case '|':
+        app->cg->raw_input = true;
+        if (c->keys[c->klen - 1] != '\n') {
+            // if backspace
+            if (c->keys[c->klen - 1] == '\t') {
+                c->keys[0] = '\0';
+                c->klen = 0;
+            }
+            if (c->keys[c->klen - 1] == '\x08'
+                    || c->keys[c->klen - 1] == '\x7f') {
+                c->keys[c->klen - 1] = '\0';
+                c->keys[c->klen - 2] = '\0';
+                c->klen -= 2;
+                if (c->klen == 0) {
+                    app->cg->raw_input = false;
+                }
+            }
+            return INCOMPLETE;
+        }
+
+        c->keys[c->klen - 1] = '\0';
+        runCmdOnBuf(tile->buf, c->keys + 1);
         return USED;
 
     case '(':
@@ -804,5 +835,7 @@ drawAllTilesOnFrame(App *app, char *cmd_str) {
     }
     free(idx_str);
 }
+
+
 
 

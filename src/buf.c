@@ -3,6 +3,11 @@
 #include "utils/list.h"
 #include "utils/xmem.h"
 
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+#include <sys/wait.h>
 #include <sys/file.h>
 
 #define MIN(a,b) ((a) < (b) ? (a) : (b))
@@ -14,6 +19,7 @@ static int lnEq(LCh *a, LCh *b);
 static void wipeBufLns(Buf *buf);
 static void updateSnapshot(Buf *buf);
 static char *lnsToXStr(LLCh *lns);
+static void fillLnsFromFile(Buf *buf, FILE *fp);
 
 Buf*
 initBuf(const char *tmp_name)
@@ -62,7 +68,6 @@ void
 loadFile(Buf *buf, char *fname)
 {
     FILE *fp;
-    int row, ch, i;
 
     fp = fopen(fname, "r");
     if (fp == NULL) return;
@@ -71,22 +76,8 @@ loadFile(Buf *buf, char *fname)
     buf->name = xstrdup(fname);
 
     wipeBufLns(buf);
-    row = 0;
-    for (;;) {
-        llchPush(buf->lns, initLCh());
+    fillLnsFromFile(buf, fp);
 
-        while ((ch = fgetc(fp)) != '\n' && ch != EOF) {
-            if (ch == '\t') {
-                for (i = 0; i < 4; i++)
-                lchPush(buf->lns->items[row], ' ');
-            } else {
-                lchPush(buf->lns->items[row], ch);
-            }
-        }
-
-        if (ch == EOF) break;
-        row++;
-    }
     fclose(fp);
     updateSnapshot(buf);
 }
@@ -236,6 +227,48 @@ saveBuf(Buf *buf)
     buf->saved = true;
 }
 
+void
+runCmdOnBuf(Buf *buf, char *cmd)
+{
+    int pid, in[2], out[2];
+    char *msg;
+    FILE *fp;
+
+    pipe(in);
+    pipe(out);
+
+    switch(pid = fork()) {
+    case 0:
+        dup2(in[0], STDIN_FILENO);
+        dup2(out[1], STDOUT_FILENO);
+
+        close(in[0]);
+        close(in[1]);
+        close(out[0]);
+        close(out[1]);
+
+        if (execl("/bin/sh", "sh", "-c", cmd, NULL) == -1)
+            exit(1);
+        exit(0);
+
+    default:
+        close(in[0]);
+        close(out[1]);
+
+        msg = lnsToXStr(buf->lns);
+        write(in[1], msg, strlen(msg));
+        close(in[1]);
+
+        fp = fdopen(out[0], "r");
+        wipeBufLns(buf);
+        fillLnsFromFile(buf, fp);
+
+        free(msg);
+        close(out[0]);
+        waitpid(pid, NULL, 0);
+    }
+}
+
 static Dif*
 newDifOnChng(Buf *buf, Cursor *curs)
 {
@@ -356,12 +389,13 @@ lnsToXStr(LLCh *lns)
     str = malloc(cap * sizeof(char));
 
     for (ln_i = 0; ln_i < lns->len; ln_i++) {
+        if (ln_i)
+            str[len++] = '\n';
         ln = lns->items[ln_i];
         while (len + ln->len + 1 >= cap)
             str = xrealloc(str, &cap, sizeof(char));
         memcpy(str + len, ln->items, ln->len);
         len += ln->len;
-        str[len++] = '\n';
     }
     if (len + 1 >= cap)
         str = xrealloc(str, &cap, sizeof(char));
@@ -370,4 +404,35 @@ lnsToXStr(LLCh *lns)
     return str;
 }
 
+static void
+fillLnsFromFile(Buf *buf, FILE *fp)
+{
+    int row, ch, i;
+
+    row = 0;
+    for (;;) {
+        ch = fgetc(fp);
+        if (ch == EOF) break;
+
+        llchPush(buf->lns, initLCh());
+
+        while (ch != '\n') {
+            if (ch == '\t') {
+                for (i = 0; i < 4; i++)
+                lchPush(buf->lns->items[row], ' ');
+            } else {
+                lchPush(buf->lns->items[row], ch);
+            }
+
+            ch = fgetc(fp);
+            if (ch == EOF) break;
+        }
+
+        if (ch == EOF) break;
+        row++;
+    }
+
+    if (buf->lns->len == 0)
+        llchPush(buf->lns, initLCh());
+}
 
