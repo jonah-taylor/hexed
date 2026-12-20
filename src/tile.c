@@ -378,7 +378,6 @@ unindentLnFront(Tile *t)
 void
 indentLnFront(Tile *t)
 {
-
     int i;
     LCh *ln;
 
@@ -387,6 +386,30 @@ indentLnFront(Tile *t)
     for (i = 0; i < 4; i++) {
         lchIns(ln, 0, ' ');
         mvRight(t);
+    }
+}
+
+void
+toglCmntLnFront(Tile *t)
+{
+    LCh *ln;
+    int i;
+
+    ln = t->buf->lns->items[t->curs->ln];
+    if (ln->len >= 4 && strncmp(ln->items, "//  ", 4) == 0) {
+        for (i = 0; i < 4; i++) {
+            lchRm(ln, 0);
+            mvLeft(t);
+        }
+    } else {
+        for (i = 0; i < 2; i++) {
+            lchIns(ln, 0, ' ');
+            mvRight(t);
+        }
+        for (i = 0; i < 2; i++) {
+            lchIns(ln, 0, '/');
+            mvRight(t);
+        }
     }
 }
 
@@ -877,5 +900,4 @@ gotoEndOfBlock(Tile *t, char s_ch, char e_ch)
             t->curs->ch = 0;
     }
 }
-
 

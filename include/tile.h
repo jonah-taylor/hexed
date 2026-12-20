@@ -72,6 +72,7 @@ void newLnAbove(Tile *t);
 
 void unindentLnFront(Tile *t);
 void indentLnFront(Tile *t);
+void toglCmntLnFront(Tile *t);
 
 int isChHilit(Tile *t, int *ln, int *ch);
 int isLnHilit(Tile *t, int ln);
@@ -80,4 +81,3 @@ char *strFromHL(Tile *t, Mode m);
 
 void gotoStartOfBlock(Tile *t, char s_ch, char e_ch);
 void gotoEndOfBlock(Tile *t, char s_ch, char e_ch);
-

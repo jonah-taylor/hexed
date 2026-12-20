@@ -467,15 +467,44 @@ tryCmd(App *app, Cmd *c)
 
     case 's':
         app->cg->raw_input = true;
-        if (c->klen == 1) return INCOMPLETE;
-        cmd_copy = *c;
-        shiftKeysLeft(app->cg, 1);
-        rmNextCh(tile);
-        app->mode = TYPING;
-        tryCmd(app, &app->cg->curr);
-        *c = cmd_copy;
-        app->mode = EDITING;
-        mvLeft(tile);
+
+        save_curs = *tile->curs;
+        if (c->klen == 1) {
+            if (app->mode == LNHIGHLIGHT
+                    || app->mode == CHHIGHLIGHT) {
+                swapCursToTop(tile->curs);
+                c->klen = sprintf(c->keys, "sed %d,%ds",
+                        tile->curs->ln + 1, tile->curs->vln + 1);
+            } else {
+                c->klen = sprintf(c->keys, "sed s");
+            }
+        }
+        *tile->curs = save_curs;
+
+        if (c->keys[c->klen - 1] != '\n') {
+            // if backspace
+            if (c->keys[c->klen - 1] == '\t') {
+                c->keys[0] = '\0';
+                c->klen = 0;
+            }
+            if (c->keys[c->klen - 1] == '\x08'
+                    || c->keys[c->klen - 1] == '\x7f') {
+                c->keys[c->klen - 1] = '\0';
+                c->keys[c->klen - 2] = '\0';
+                c->klen -= 2;
+                if (c->klen == 0) {
+                    app->cg->raw_input = false;
+                }
+            }
+            return INCOMPLETE;
+        }
+
+        c->keys[c->klen - 1] = '\0';
+        str = xmalloc(255 * sizeof(char));
+        c->klen = snprintf(str, 255, "sed -E '%s'", c->keys + 4);
+        runCmdOnBuf(tile->buf, str);
+        free(str);
+        tile->buf->saved = false;
         return USED;
 
     case 'S':
@@ -540,6 +569,19 @@ tryCmd(App *app, Cmd *c)
         free(str);
         app->mode = EDITING;
         setCursBlock();
+        return USED;
+
+    case 'z':
+        app->cg->raw_input = true;
+        if (c->klen == 1) return INCOMPLETE;
+        cmd_copy = *c;
+        shiftKeysLeft(app->cg, 1);
+        rmNextCh(tile);
+        app->mode = TYPING;
+        tryCmd(app, &app->cg->curr);
+        *c = cmd_copy;
+        app->mode = EDITING;
+        mvLeft(tile);
         return USED;
 
     case ';':
@@ -732,6 +774,7 @@ tryCmd(App *app, Cmd *c)
 
         c->keys[c->klen - 1] = '\0';
         runCmdOnBuf(tile->buf, c->keys + 1);
+        tile->buf->saved = false;
         return USED;
 
     case '(':
@@ -758,6 +801,21 @@ tryCmd(App *app, Cmd *c)
 
         enterAltScreen();
         clearPrevFrame(app->frame);
+        return USED;
+
+    case 0x1F: // CTRL+/
+        tile->buf->saved = false;
+        if (app->mode == LNHIGHLIGHT
+                || app->mode == CHHIGHLIGHT) {
+            save_curs = *tile->curs;
+            swapCursToTop(tile->curs);
+            for (; tile->curs->ln <= tile->curs->vln; tile->curs->ln++)
+                toglCmntLnFront(tile);
+            setCursBlock();
+            *tile->curs = save_curs;
+            return USED;
+        }
+        toglCmntLnFront(tile);
         return USED;
 
     case '!':
@@ -835,7 +893,3 @@ drawAllTilesOnFrame(App *app, char *cmd_str) {
     }
     free(idx_str);
 }
-
-
-
-

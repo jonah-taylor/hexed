@@ -6,12 +6,12 @@ do and di should do what dl and dh do
 
 dl and dh should then request a final character to delete to
 
-Sed replacement
-
 
 KNOWN BUGS
 
 Adding too many buffers softlocks
+
+Using tab to exit search sometimes causes error (awaiting more info)
 
 
 LIMITATIONS
@@ -28,6 +28,5 @@ Shell Tile
 Deleting line from the buffer list removes the actual buffer
 
 Macros
-
 
 

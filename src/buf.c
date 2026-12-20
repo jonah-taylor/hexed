@@ -435,4 +435,3 @@ fillLnsFromFile(Buf *buf, FILE *fp)
     if (buf->lns->len == 0)
         llchPush(buf->lns, initLCh());
 }
-
