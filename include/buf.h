@@ -44,6 +44,7 @@ void popUndo(Buf *buf, Cursor *curs);
 void popRedo(Buf *buf, Cursor *curs);
 void clearRedo(Buf *buf);
 
-void saveBuf(Buf *buf);
+void saveBufWithSpaces(Buf *buf);
+void saveBufWithTabs(Buf *buf);
 
 void runCmdOnBuf(Buf *buf, char *cmd);

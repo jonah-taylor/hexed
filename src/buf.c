@@ -212,7 +212,23 @@ clearRedo(Buf *buf)
 }
 
 void
-saveBuf(Buf *buf)
+saveBufWithSpaces(Buf *buf)
+{
+    FILE *fp;
+    char *contents;
+
+    if (buf->saved) return;
+
+    contents = lnsToXStr(buf->lns);
+    fp = fopen(buf->name, "w");
+    fputs(contents, fp);
+    free(contents);
+    fclose(fp);
+    buf->saved = true;
+}
+
+void
+saveBufWithTabs(Buf *buf)
 {
     FILE *fp;
     char *contents;
@@ -389,13 +405,12 @@ lnsToXStr(LLCh *lns)
     str = malloc(cap * sizeof(char));
 
     for (ln_i = 0; ln_i < lns->len; ln_i++) {
-        if (ln_i)
-            str[len++] = '\n';
         ln = lns->items[ln_i];
         while (len + ln->len + 1 >= cap)
             str = xrealloc(str, &cap, sizeof(char));
         memcpy(str + len, ln->items, ln->len);
         len += ln->len;
+        str[len++] = '\n';
     }
     if (len + 1 >= cap)
         str = xrealloc(str, &cap, sizeof(char));

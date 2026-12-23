@@ -293,7 +293,6 @@ tryCmd(App *app, Cmd *c)
     case 'C': rotTilesCW(app->tiler); return USED;
 
     case 'd':
-        if (c->num == 0) c->num = 1;
         if (app->mode == CHHIGHLIGHT) {
             swapCursToBot(tile->curs);
             while (tile->curs->ln > tile->curs->vln)
@@ -315,6 +314,8 @@ tryCmd(App *app, Cmd *c)
         }
 
         if (c->klen == 1) return INCOMPLETE;
+        if (c->num == 0) c->num = 1;
+
         key = c->keys[1];
         switch (key) {
         case 'd': rmLn(tile); return USED;
@@ -418,12 +419,12 @@ tryCmd(App *app, Cmd *c)
             tryCmd(app, &(Cmd){.keys = {'k'}, .klen = 1, .num = 0});
         return USED;
 
-    case 'n':
-        newLnBelow(tile); return USED;
-    case 'N':
-        newLnAbove(tile); return USED;
+    case 'n': newLnBelow(tile); return USED;
+
+    case 'N': newLnAbove(tile); return USED;
 
     case 'o': mvFastRight(tile); return USED;
+
     case 'O': mvFullRight(tile); return USED;
 
     case 'p':
@@ -467,44 +468,15 @@ tryCmd(App *app, Cmd *c)
 
     case 's':
         app->cg->raw_input = true;
-
-        save_curs = *tile->curs;
-        if (c->klen == 1) {
-            if (app->mode == LNHIGHLIGHT
-                    || app->mode == CHHIGHLIGHT) {
-                swapCursToTop(tile->curs);
-                c->klen = sprintf(c->keys, "sed %d,%ds",
-                        tile->curs->ln + 1, tile->curs->vln + 1);
-            } else {
-                c->klen = sprintf(c->keys, "sed s");
-            }
-        }
-        *tile->curs = save_curs;
-
-        if (c->keys[c->klen - 1] != '\n') {
-            // if backspace
-            if (c->keys[c->klen - 1] == '\t') {
-                c->keys[0] = '\0';
-                c->klen = 0;
-            }
-            if (c->keys[c->klen - 1] == '\x08'
-                    || c->keys[c->klen - 1] == '\x7f') {
-                c->keys[c->klen - 1] = '\0';
-                c->keys[c->klen - 2] = '\0';
-                c->klen -= 2;
-                if (c->klen == 0) {
-                    app->cg->raw_input = false;
-                }
-            }
-            return INCOMPLETE;
-        }
-
-        c->keys[c->klen - 1] = '\0';
-        str = xmalloc(255 * sizeof(char));
-        c->klen = snprintf(str, 255, "sed -E '%s'", c->keys + 4);
-        runCmdOnBuf(tile->buf, str);
-        free(str);
-        tile->buf->saved = false;
+        if (c->klen == 1) return INCOMPLETE;
+        cmd_copy = *c;
+        shiftKeysLeft(app->cg, 1);
+        rmNextCh(tile);
+        app->mode = TYPING;
+        tryCmd(app, &app->cg->curr);
+        *c = cmd_copy;
+        app->mode = EDITING;
+        mvLeft(tile);
         return USED;
 
     case 'S':
@@ -572,17 +544,55 @@ tryCmd(App *app, Cmd *c)
         return USED;
 
     case 'z':
-        app->cg->raw_input = true;
-        if (c->klen == 1) return INCOMPLETE;
-        cmd_copy = *c;
-        shiftKeysLeft(app->cg, 1);
-        rmNextCh(tile);
-        app->mode = TYPING;
-        tryCmd(app, &app->cg->curr);
-        *c = cmd_copy;
-        app->mode = EDITING;
-        mvLeft(tile);
-        return USED;
+        if (c->klen == 1)
+            return INCOMPLETE;
+        key = c->keys[1];
+
+        switch (key) {
+        case 's':
+            app->cg->raw_input = true;
+            save_curs = *tile->curs;
+            if (c->klen == 2) {
+                if (app->mode == LNHIGHLIGHT
+                        || app->mode == CHHIGHLIGHT) {
+                    swapCursToTop(tile->curs);
+                    c->klen = sprintf(c->keys, "zsed %d,%ds",
+                            tile->curs->ln + 1, tile->curs->vln + 1);
+                } else {
+                    c->klen = sprintf(c->keys, "zsed s");
+                }
+            }
+            *tile->curs = save_curs;
+            if (c->keys[c->klen - 1] != '\n') {
+                // if backspace
+                if (c->keys[c->klen - 1] == '\t') {
+                    c->keys[0] = '\0';
+                    c->klen = 0;
+                    app->cg->raw_input = false;
+                    return INCOMPLETE;
+                }
+                if (c->keys[c->klen - 1] == '\x08' || c->keys[c->klen - 1] == '\x7f') {
+                    c->keys[c->klen - 1] = '\0';
+                    c->keys[c->klen - 2] = '\0';
+                    c->klen -= 2;
+                    if (c->klen == 1) {
+                        app->cg->raw_input = false;
+                        c->keys[0] = '\0';
+                        c->klen = 0;
+                    }
+                }
+                return INCOMPLETE;
+            }
+            c->keys[c->klen - 1] = '\0';
+            str = xmalloc(255 * sizeof(char));
+            c->klen = snprintf(str, 255, "sed -E '%s'", c->keys + 5);
+            runCmdOnBuf(tile->buf, str);
+            free(str);
+            tile->buf->saved = false;
+            return USED;
+
+        default: shiftKeysLeft(app->cg, c->klen - 1); return RERUN;
+        }
 
     case ';':
         app->refr_bufs = 1;
@@ -593,16 +603,37 @@ tryCmd(App *app, Cmd *c)
                 save_curs = *tile->curs;
                 swapCursToTop(tile->curs);
                 for (; tile->curs->ln <= tile->curs->vln; tile->curs->ln++)
-                    saveBuf(app->lbufs->items[tile->curs->ln + 1]);
+                    saveBufWithSpaces(app->lbufs->items[tile->curs->ln + 1]);
                 *tile->curs = save_curs;
                 return USED;
             }
-            saveBuf(app->lbufs->items[tile->curs->ln + 1]);
+            saveBufWithSpaces(app->lbufs->items[tile->curs->ln + 1]);
+            return USED;
         }
+
+        saveBufWithSpaces(tile->buf);
+        return USED;
+
+    case ':':
+        app->refr_bufs = 1;
+
+        // saving buffers in buffers list
         if (strncmp(tile->buf->name,
                 BUF_OF_BUFS_NM,
-                strlen(BUF_OF_BUFS_NM)) != 0)
-            saveBuf(tile->buf);
+                strlen(BUF_OF_BUFS_NM)) == 0) {
+            if (app->mode == LNHIGHLIGHT || app->mode == CHHIGHLIGHT) {
+                save_curs = *tile->curs;
+                swapCursToTop(tile->curs);
+                for (; tile->curs->ln <= tile->curs->vln; tile->curs->ln++)
+                    saveBufWithTabs(app->lbufs->items[tile->curs->ln + 1]);
+                *tile->curs = save_curs;
+                return USED;
+            }
+            saveBufWithTabs(app->lbufs->items[tile->curs->ln + 1]);
+            return USED;
+        }
+
+        saveBufWithTabs(tile->buf);
         return USED;
 
     case ' ':
@@ -615,11 +646,16 @@ tryCmd(App *app, Cmd *c)
         app->cg->raw_input = true;
         app->search_all = false;
         if (c->keys[c->klen - 1] != '\n') {
-            // if backspace
+
+            // check for tab exiting
             if (c->keys[c->klen - 1] == '\t') {
                 c->keys[0] = '\0';
                 c->klen = 0;
+                app->cg->raw_input = false;
+                return INCOMPLETE;
             }
+
+            // handle backspace
             if (c->keys[c->klen - 1] == '\x08'
                     || c->keys[c->klen - 1] == '\x7f') {
                 c->keys[c->klen - 1] = '\0';
@@ -644,11 +680,16 @@ tryCmd(App *app, Cmd *c)
         app->cg->raw_input = true;
         app->search_all = true;
         if (c->keys[c->klen - 1] != '\n') {
+
+            // check for tab exiting
             if (c->keys[c->klen - 1] == '\t') {
                 c->keys[0] = '\0';
                 c->klen = 0;
+                app->cg->raw_input = false;
+                return INCOMPLETE;
             }
-            // if backspace
+
+            // handle backspace
             if (c->keys[c->klen - 1] == '\x08'
                     || c->keys[c->klen - 1] == '\x7f') {
                 c->keys[c->klen - 1] = '\0';
@@ -869,7 +910,8 @@ freeApp(App *app)
 }
 
 static void
-drawAllTilesOnFrame(App *app, char *cmd_str) {
+drawAllTilesOnFrame(App *app, char *cmd_str)
+{
     int i;
     Mode fm;
     char *idx_str;

@@ -2,31 +2,22 @@ FEATURES
 
 : to save with tabs
 
-do and di should do what dl and dh do
+di and do should then request a final character to delete to
 
-dl and dh should then request a final character to delete to
+Deleting line from the buffer list removes the actual buffer
+
+Cursor log
+
+Create your own macros with number keys
 
 
 KNOWN BUGS
 
 Adding too many buffers softlocks
 
-Using tab to exit search sometimes causes error (awaiting more info)
-
 
 LIMITATIONS
 
-copy and paste limited to wayland, macos, else assumes xclip
+File names starting with BUFFERS wont respond correctly to inputs
 
-
-BOOTSTRAP
-
-Allow highlight saving in the buffer menu
-
-Shell Tile
-
-Deleting line from the buffer list removes the actual buffer
-
-Macros
-
-
+no Windows support
