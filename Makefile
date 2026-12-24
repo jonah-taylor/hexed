@@ -1,4 +1,3 @@
-.RECIPEPREFIX := |
 CC = gcc
 SRCS = $(wildcard src/*.c)
 FLAGS = -Wall -Wextra -Wpedantic \
@@ -8,10 +7,10 @@ FLAGS = -Wall -Wextra -Wpedantic \
 -std=gnu99 -I include
 
 all: make_build
-|$(CC) $(FLAGS) $(SRCS) -o build/hex
+	$(CC) $(FLAGS) $(SRCS) -o build/hex
 
 make_build:
-|mkdir -p build/
+	mkdir -p build/
 
 clean:
-|rm -rf build/*
+	rm -rf build/*

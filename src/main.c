@@ -158,10 +158,12 @@ tryCmd(App *app, Cmd *c)
 
     // mode agnostic
     switch (key) {
+
     case '\t':
         app->mode = EDITING;
         setCursBlock();
         return USED;
+
     case '\x08': // backspace
     case '\x7f':
         if (app->mode == LNHIGHLIGHT || app->mode == CHHIGHLIGHT)
@@ -169,6 +171,7 @@ tryCmd(App *app, Cmd *c)
         else
             typeBksp(tile);
         return USED;
+
     case '\r':
     case '\n':
         if ((idx = typeEnter(tile)) && idx < app->lbufs->len) {
@@ -177,12 +180,11 @@ tryCmd(App *app, Cmd *c)
             *tile->curs = getCursFromBkCv(tile);
         }
         return USED;
-    case '\x1b': // arrow keys
 
+    case '\x1b': // arrow keys
         if (c->klen < 3)
             return USED;
         key = c->keys[2];
-
         switch (key) {
         case 'A':
             rmLnIfSpaces(tile);
@@ -198,7 +200,7 @@ tryCmd(App *app, Cmd *c)
         case 'D':
             mvLeft(tile);
             return USED;
-        case '1':
+        case '1': // CTRL+i
             if (c->klen < 8)
                 return USED;
             if (strncmp((c->keys + 3), "05;5u", 5) == 0) {
@@ -378,6 +380,7 @@ tryCmd(App *app, Cmd *c)
     case 'H': selTileInCursDir(app->tiler, LEFT); return USED;
 
     case 'i': mvFastLeft(tile); return USED;
+
     case 'I': mvFullLeft(tile); return USED;
 
     case 'j':
@@ -442,9 +445,15 @@ tryCmd(App *app, Cmd *c)
 
         app->mode = TYPING;
         for (idx = 0; idx < n; idx++) {
-            tryCmd(app, &(Cmd){.keys = {str[idx]}, .klen = 1, .num = 0});
-            if (str[idx] == '\n') while (tile->curs->ch != 0)
-                typeBksp(tile);
+            if (str[idx] == '\t') {
+                tryCmd(app, &(Cmd){.keys = {'\x1b', '[', '1', '0', '5', ';', '5', 'u'}, .klen = 8, .num = 0});
+            } else {
+                tryCmd(app, &(Cmd){.keys = {str[idx]}, .klen = 1, .num = 0});
+            }
+
+            if (str[idx] == '\n')
+                while (tile->curs->ch != 0)
+                    typeBksp(tile);
         }
         free(str);
         app->mode = EDITING;

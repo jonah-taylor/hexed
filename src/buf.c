@@ -217,8 +217,6 @@ saveBufWithSpaces(Buf *buf)
     FILE *fp;
     char *contents;
 
-    if (buf->saved) return;
-
     contents = lnsToXStr(buf->lns);
     fp = fopen(buf->name, "w");
     fputs(contents, fp);
@@ -233,9 +231,47 @@ saveBufWithTabs(Buf *buf)
     FILE *fp;
     char *contents;
 
-    if (buf->saved) return;
+    LLCh *tablns;
+    LCh *ln, *tabln;
+    int ln_i, ch_i;
 
-    contents = lnsToXStr(buf->lns);
+    // convert spaces into tabs
+    tablns = initLLCh();
+    for (ln_i = 0; ln_i < buf->lns->len; ln_i++) {
+
+        ln = buf->lns->items[ln_i];
+        tabln = initLCh();
+        for (ch_i = ln->len - 1; ch_i >= 0; ch_i--) {
+
+            // replace up to 4 spaces with a tab
+            if (ch_i % 4 == 3
+                    && ch_i >= 1
+                    && ln->items[ch_i] == ' '
+                    && ln->items[ch_i - 1] == ' ') {
+
+                for (; ch_i > ch_i - 4
+                        && ch_i >= 0
+                        && ln->items[ch_i] == ' ';
+                        ch_i--) {}
+                ch_i++;
+
+                lchIns(tabln, 0, '\t');
+
+            } else {
+                lchIns(tabln, 0, ln->items[ch_i]);
+            }
+
+        }
+        llchPush(tablns, tabln);
+
+    }
+
+    contents = lnsToXStr(tablns);
+
+    for (ln_i = 0; ln_i < tablns->len; ln_i++)
+        freeLCh(tablns->items[ln_i]);
+    freeLLCh(tablns);
+
     fp = fopen(buf->name, "w");
     fputs(contents, fp);
     free(contents);
@@ -433,8 +469,10 @@ fillLnsFromFile(Buf *buf, FILE *fp)
 
         while (ch != '\n') {
             if (ch == '\t') {
-                for (i = 0; i < 4; i++)
                 lchPush(buf->lns->items[row], ' ');
+                lchPush(buf->lns->items[row], ' ');
+                for (i = 0; i < 4 && buf->lns->items[row]->len % 4 != 0; i++)
+                    lchPush(buf->lns->items[row], ' ');
             } else {
                 lchPush(buf->lns->items[row], ch);
             }

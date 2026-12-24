@@ -1,14 +1,14 @@
 FEATURES
 
-: to save with tabs
-
-di and do should then request a final character to delete to
+add ds(x) and df(x) to delete since and delete fore
 
 Deleting line from the buffer list removes the actual buffer
 
 Cursor log
 
 Create your own macros with number keys
+
+Calling hex hi.txt bye.c should create hi.txt and bye.c if they don't already exist
 
 
 KNOWN BUGS

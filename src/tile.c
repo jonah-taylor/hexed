@@ -287,7 +287,8 @@ typeBksp(Tile *t)
     t->curs->ch--;
 }
 
-void rmAppendAbove(Tile *t)
+void
+rmAppendAbove(Tile *t)
 {
     LLCh *lns;
     LCh *pln, *ln;
@@ -321,7 +322,8 @@ void rmAppendAbove(Tile *t)
     t->curs->ideal_ch = t->curs->ch;
 }
 
-void rmAppendBelow(Tile *t)
+void
+rmAppendBelow(Tile *t)
 {
     LLCh *lns;
     LCh *ln;
@@ -900,4 +902,3 @@ gotoEndOfBlock(Tile *t, char s_ch, char e_ch)
             t->curs->ch = 0;
     }
 }
-
